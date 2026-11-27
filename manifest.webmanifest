@@ -6,13 +6,22 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "display_override": [
+    "window-controls-overlay",
+    "tabbed",
+    "standalone",
+    "minimal-ui"
+  ],
   "orientation": "any",
   "background_color": "#0A0A0B",
   "theme_color": "#0A0A0B",
   "lang": "en-US",
+  "dir": "ltr",
   "categories": [
     "productivity",
-    "utilities"
+    "utilities",
+    "photo",
+    "multimedia"
   ],
   "icons": [
     {
@@ -92,6 +101,19 @@
           "type": "image/png"
         }
       ]
+    },
+    {
+      "name": "Import Media",
+      "short_name": "Import",
+      "description": "Quickly import new files into the library",
+      "url": "./?action=import",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ],
   "share_target": {
@@ -110,7 +132,9 @@
             "image/*",
             "video/*",
             "audio/*",
-            "application/pdf"
+            "application/pdf",
+            "application/zip",
+            "text/*"
           ]
         }
       ]
@@ -120,49 +144,45 @@
     {
       "action": "./",
       "accept": {
-        "image/*": [
-          ".jpg",
-          ".jpeg",
-          ".png",
-          ".gif",
-          ".webp",
-          ".svg"
-        ],
-        "video/*": [
-          ".mp4",
-          ".webm",
-          ".ogg"
-        ],
-        "audio/*": [
-          ".mp3",
-          ".wav",
-          ".ogg",
-          ".flac",
-          ".m4a"
-        ],
-        "application/pdf": [
-          ".pdf"
-        ],
-        "application/zip": [
-          ".zip"
-        ],
-        "text/*": [
-          ".txt",
-          ".md",
-          ".json",
-          ".csv"
-        ]
-      }
+        "image/*": [".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg", ".heic", ".avif"],
+        "video/*": [".mp4", ".webm", ".ogg", ".mov", ".mkv"],
+        "audio/*": [".mp3", ".wav", ".ogg", ".flac", ".m4a", ".aac"],
+        "application/pdf": [".pdf"],
+        "application/zip": [".zip", ".rar", ".7z"],
+        "text/*": [".txt", ".md", ".json", ".csv"]
+      },
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ],
-  "dir": "ltr",
-  "display_override": [
-    "standalone"
+  "protocol_handlers": [
+    {
+      "protocol": "web+mediamanager",
+      "url": "./?url=%s"
+    }
   ],
-  "related_applications": [],
+  "related_applications": [
+    {
+      "platform": "play",
+      "url": "https://play.google.com/store/apps/details?id=com.media.manager621",
+      "id": "com.media.manager621"
+    },
+    {
+      "platform": "webapp",
+      "url": "./"
+    }
+  ],
   "prefer_related_applications": false,
   "launch_handler": {
-    "client_mode": "navigate-existing"
+    "client_mode": ["focus-existing", "navigate-existing", "auto"]
+  },
+  "edge_side_panel": {
+    "preferred_width": 400
   },
   "screenshots": [
     {
@@ -179,5 +199,6 @@
       "form_factor": "narrow",
       "label": "Media Manager 621 mobile library"
     }
-  ]
+  ],
+  "iarc_rating_id": ""
 }
