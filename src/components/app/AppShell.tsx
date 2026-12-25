@@ -96,6 +96,7 @@ export function AppShell() {
         }
         return;
       }
+      if (document.querySelector("[data-library-explorer]") && e.key !== "Escape") return;
       const key = e.key.toLowerCase();
       if (meta && key === "k") {
         e.preventDefault();

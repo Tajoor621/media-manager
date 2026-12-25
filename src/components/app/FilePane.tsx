@@ -1,3 +1,4 @@
+import { Explorer } from "./Explorer";
 import {
   useEffect,
   useMemo,
@@ -67,6 +68,8 @@ export function FilePane() {
   }, [place, folderId]);
 
   const filtered = shown.filter((node) => matchesKind(node, kindFilter));
+  const [exploring,setExploring]=useState(false);
+  if(exploring) return <Explorer start={place==="trash"?ROOT_ID:folderId} close={()=>setExploring(false)} />;
 
   return (
     <div
@@ -105,6 +108,7 @@ export function FilePane() {
         setPull(0);
       }}
     >
+      <button className="mb-2 rounded-lg bg-elevated px-3 py-2 text-xs text-gold hairline" onClick={()=>{useFiles.getState().clearSelection();setExploring(true)}}>Dual pane · Disk map · Batch rename</button>
       {pull > 8 && (
         <div
           className="flex items-end justify-center pb-2 text-xs text-gold"

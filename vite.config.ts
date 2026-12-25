@@ -1,4 +1,4 @@
-import { readdirSync } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Plugin } from "vite";
 import { defineConfig } from "vite";
@@ -162,6 +162,16 @@ export default defineConfig(({ command, isPreview }) => ({
   },
   resolve: { tsconfigPaths: true },
   plugins: [
+    {
+      name: "archive-worker-assets",
+      configResolved(config) {
+        const dir = join(config.publicDir, "archive-codec");
+        mkdirSync(dir, {recursive:true});
+        for (const name of ["worker-bundle.js", "libarchive.wasm"]) {
+          copyFileSync(join(config.root,"node_modules/libarchive.js/dist",name),join(dir,name));
+        }
+      },
+    },
     pgliteBootstrapPlugin(),
     // Before tanstackStart so /auth/popup never falls through to the SPA.
     authPopupPlugin(),

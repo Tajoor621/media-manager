@@ -86,7 +86,7 @@ export function viewerKind(mime: string, name: string): ViewerKind {
   if (mime.startsWith("video/")) return "video";
   if (mime.startsWith("audio/")) return "audio";
   if (mime === "application/pdf" || extOf(name) === "pdf") return "pdf";
-  if (["zip", "rar", "7z"].includes(extOf(name)) || mime.includes("zip") || mime.includes("compressed")) {
+  if (["zip", "apk", "rar", "7z"].includes(extOf(name)) || mime.includes("zip") || mime.includes("compressed")) {
     return "archive";
   }
   if (mime.includes("sqlite") || ["db", "sqlite", "sqlite3"].includes(extOf(name))) return "sqlite";

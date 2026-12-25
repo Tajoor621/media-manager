@@ -1,3 +1,4 @@
+import { ArchiveView } from "./ArchiveView";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import {
   ChevronLeft,
@@ -127,7 +128,7 @@ export function ViewerHost() {
         ) : kind === "text" && blob ? (
           <TextView nodeId={id} blob={blob} name={node.name} />
         ) : kind === "archive" && blob ? (
-          <ArchiveView blob={blob} />
+          <ArchiveView parentId={node.parentId} key={id} blob={blob} name={node.name} />
         ) : kind === "sqlite" && blob ? (
           <SqliteView blob={blob} />
         ) : blob ? (
@@ -1120,84 +1121,6 @@ function HexView({ blob }: { blob: Blob }) {
           ))}
         </tbody>
       </table>
-    </div>
-  );
-}
-
-function ArchiveView({ blob }: { blob: Blob }) {
-  const [entries, setEntries] = useState<{ name: string; size: number; dir: boolean }[]>([]);
-  const [err, setErr] = useState<string | null>(null);
-  const zipRef = useRef<import("jszip") | null>(null);
-  useEffect(() => {
-    let alive = true;
-    (async () => {
-      try {
-        const JSZip = (await import("jszip")).default;
-        const zip = await JSZip.loadAsync(blob);
-        zipRef.current = zip;
-        if (!alive) return;
-        const list = Object.values(zip.files).map((f) => ({
-          name: f.name,
-          size: (f as { _data?: { uncompressedSize?: number } })._data?.uncompressedSize ?? 0,
-          dir: f.dir,
-        }));
-        setEntries(list);
-      } catch (e) {
-        if (alive) setErr(e instanceof Error ? e.message : "Could not read archive. ZIP is supported; RAR/7z need extra codecs.");
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [blob]);
-
-  async function extract(name: string) {
-    const zip = zipRef.current;
-    if (!zip) return;
-    const file = zip.file(name);
-    if (!file) return;
-    const buf = await file.async("arraybuffer");
-    const blobOut = new File([buf], name.split("/").pop() ?? name);
-    await useFiles.getState().ingestFiles([blobOut]);
-  }
-
-  if (err) return <p className="p-6 text-sm text-muted">{err}</p>;
-  return (
-    <div className="h-full overflow-auto p-4">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <p className="text-xs uppercase tracking-wider text-subtle">{entries.length} entries</p>
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={async () => {
-            const zip = zipRef.current;
-            if (!zip) return;
-            const files: File[] = [];
-            for (const e of entries) {
-              if (e.dir) continue;
-              const file = zip.file(e.name);
-              if (!file) continue;
-              const buf = await file.async("arraybuffer");
-              files.push(new File([buf], e.name.split("/").pop() ?? e.name));
-            }
-            if (files.length) await useFiles.getState().ingestFiles(files);
-          }}
-        >
-          Extract all
-        </Button>
-      </div>
-      <ul className="divide-y divide-border rounded-lg hairline">
-        {entries.map((e) => (
-          <li key={e.name} className="flex items-center justify-between gap-3 px-3 py-2">
-            <span className="truncate text-sm">{e.name}</span>
-            {!e.dir && (
-              <Button size="sm" variant="secondary" onClick={() => void extract(e.name)}>
-                Extract
-              </Button>
-            )}
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

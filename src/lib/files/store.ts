@@ -394,7 +394,8 @@ type Store = {
   restore: (ids: string[]) => Promise<void>;
   emptyTrash: () => Promise<void>;
   copyToClipboard: (mode: "copy" | "cut", ids?: string[]) => void;
-  paste: () => Promise<void>;
+  paste: (destination?: string, operation?: ClipboardOp) => Promise<void>;
+  renameBatch: (changes: FileNode[]) => Promise<void>;
   toggleFavorite: (id: string) => Promise<void>;
   toggleBookmark: (id: string) => Promise<void>;
   ingestFiles: (files: File[], parentId?: string) => Promise<void>;
@@ -493,7 +494,7 @@ async function cloneNode(
     }
   } else {
     const kids = Object.values(nodes)
-      .filter((n) => n.parentId === source.id && n.id !== source.id)
+      .filter((n) => n.parentId === source.id && n.id !== source.id && !n.id.startsWith("device:"))
       .map((n) => n.id);
     for (const kid of kids) {
       const node = nodes[kid];
@@ -880,12 +881,22 @@ export const useFiles = create<Store>((set, get) => ({
     set({ clipboard: { mode, ids: list } });
     toast(mode === "cut" ? "Cut" : "Copied");
   },
-  paste: async () => {
-    const clip = get().clipboard;
+  renameBatch: async (changes) => {
+    const updated = changes.map(n => ({...n, updatedAt: Date.now()}));
+    await idb.putNodes(updated);
+    set({nodes: {...get().nodes, ...Object.fromEntries(updated.map(n => [n.id,n]))}});
+  },
+  paste: async (destination, operation) => {
+    const clip = operation ?? get().clipboard;
     if (!clip) return;
-    const parentId = get().currentFolderId();
+    const parentId = destination ?? get().currentFolderId();
     const nodes = { ...get().nodes };
     const now = Date.now();
+    if (clip.ids.some(id => id === ROOT_ID || id === TRASH_ID || id === parentId ||
+      (nodes[id]?.kind === "folder" && descendants(nodes,id).includes(parentId)))) {
+      toast.error("Choose a destination outside the selected folders");
+      return;
+    }
     if (clip.mode === "cut") {
       const moved: FileNode[] = [];
       for (const id of clip.ids) {
@@ -896,7 +907,7 @@ export const useFiles = create<Store>((set, get) => ({
         moved.push(next);
       }
       await idb.putNodes(moved);
-      set({ nodes, clipboard: null });
+      set({ nodes, clipboard: operation ? get().clipboard : null });
       toast.success("Moved");
       return;
     }
