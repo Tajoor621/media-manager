@@ -1,3 +1,4 @@
+import { Network } from "./Network";
 import { Explorer } from "./Explorer";
 import {
   useEffect,
@@ -109,6 +110,7 @@ export function FilePane() {
       }}
     >
       <button className="mb-2 rounded-lg bg-elevated px-3 py-2 text-xs text-gold hairline" onClick={()=>{useFiles.getState().clearSelection();setExploring(true)}}>Dual pane · Disk map · Batch rename</button>
+      <Network />
       {pull > 8 && (
         <div
           className="flex items-end justify-center pb-2 text-xs text-gold"

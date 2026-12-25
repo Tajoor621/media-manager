@@ -25,3 +25,4 @@ startup.sh
 AGENTS.md
 AGENTS.project.md
 /public/archive-codec/
+__pycache__/

@@ -60,10 +60,12 @@ class MainActivity : FragmentActivity() {
     internal val folderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
             try {
-                contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                )
+                val read = Intent.FLAG_GRANT_READ_URI_PERMISSION
+                try {
+                    contentResolver.takePersistableUriPermission(uri, read or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                } catch (_: SecurityException) {
+                    contentResolver.takePersistableUriPermission(uri, read)
+                }
                 getSharedPreferences("mm621-folders", MODE_PRIVATE).edit()
                     .putString("last", uri.toString()).apply()
                 currentFolder = DocumentFile.fromTreeUri(this, uri)
