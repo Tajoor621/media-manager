@@ -70,7 +70,7 @@ internal fun MainActivity.showSecuritySettings() {
         val preferences = getSharedPreferences("mm621-settings", android.content.Context.MODE_PRIVATE)
         val openExplorer = android.widget.CheckBox(this).apply {
             text = "Open file explorer on launch"
-            isChecked = preferences.getBoolean("open-explorer-on-launch", false)
+            isChecked = preferences.getBoolean("open-explorer-on-launch", true)
             setOnCheckedChangeListener { _, enabled -> preferences.edit().putBoolean("open-explorer-on-launch", enabled).apply() }
         }
         content.addView(openExplorer)

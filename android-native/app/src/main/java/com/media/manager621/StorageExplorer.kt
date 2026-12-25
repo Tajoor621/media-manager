@@ -34,59 +34,11 @@ internal fun MainActivity.hasAllFilesAccess(): Boolean =
 
 internal fun MainActivity.render() {
         if (!unlocked) { unlock(); return }
-        layout("Media Manager 621 • File Explorer")
-        button("← Media library") { showMediaHome() }
-        button("USB OTG, SD cards & providers") { showVolumes() }
-        if (!hasAllFilesAccess()) {
-            note("File explorer setup • The media library is the default home. Use the SAF picker to select a folder, or optionally enable All files access. Automatic internal explorer launch is available in Security & app lock settings.")
-            if (BuildConfig.ALLOW_ALL_FILES && Build.VERSION.SDK_INT >= 30) {
-                button("1. Enable internal storage access") { requestAllFilesAccess() }
-                note("In Android Settings, enable \"Allow access to manage all files\" for Media Manager 621, then return to the app. Android may use slightly different wording.")
-            } else {
-                note("Use the system folder picker. This edition does not require broad storage access.")
-            }
-            button("2. Choose a folder instead") { folderPicker.launch(null) }
-            button("Open previously approved folder") {
-                val saved = getSharedPreferences("mm621-folders", android.content.Context.MODE_PRIVATE).getString("last", null)
-                if (saved == null) error("No approved folder is saved yet.")
-                else {
-                    currentFolder = DocumentFile.fromTreeUri(this, Uri.parse(saved))
-                    render()
-                }
-            }
-            button("Private Vault") { showVault() }
-            button("Installed apps") { showInstalledApps() }
-            button("Security & app lock") { showSecuritySettings() }
-            val granted = currentFolder
-            if (granted == null) {
-                note("No folder is currently connected. Choose an option above to display files.")
-                return
-            }
-        }
-        note("File explorer and encrypted vault. Android controls storage approval; restricted system folders remain protected.")
-        button("Choose / connect device folder") { folderPicker.launch(null) }
-        button("Open previously granted folder") {
-            val saved = getSharedPreferences("mm621-folders", android.content.Context.MODE_PRIVATE).getString("last", null)
-            if (saved == null) error("No previously selected folder")
-            else {
-                currentFolder = DocumentFile.fromTreeUri(this, Uri.parse(saved))
-                render()
-            }
-        }
-        if (BuildConfig.ALLOW_ALL_FILES && Build.VERSION.SDK_INT >= 30)
-            button("Optional: Grant broad storage access (Android Settings)") { requestAllFilesAccess() }
-        if (hasAllFilesAccess()) {
-            button("Browse internal storage (native)") { browseInternal(Environment.getExternalStorageDirectory()) }
-        }
-        button("Installed apps (launchable)") { showInstalledApps() }
-        button("Security & app lock") { showSecuritySettings() }
-        button("Private Vault") { showVault() }
-        if (pin.lockEnabled) button("Lock now") { unlocked = false; unlock() }
-        val folder = currentFolder
-        if (folder == null) {
-            note("Choose a folder to browse. File access is limited to what Android allows.")
-            return
-        }
+        val folder = currentFolder ?: return showMediaHome()
+        layout("Approved folder", compact = true)
+        storageRefresh = { render() }
+        button("← Storage & media") { showMediaHome() }
+        button("Switch storage") { showVolumes() }
         note("Current folder: ${folder.name ?: "Selected storage"}")
         if (folder.parentFile != null) button("⬆ Parent folder") {
             currentFolder = folder.parentFile
@@ -148,30 +100,47 @@ internal fun MainActivity.formatSize(bytes: Long): String = when {
 
 internal fun MainActivity.browseInternal(directory: java.io.File) {
         if (!unlocked) { unlock(); return }
-        val root = Environment.getExternalStorageDirectory().canonicalFile
-        val folder = directory.canonicalFile
-        if (folder != root && !folder.toPath().startsWith(root.toPath())) {
-            error("Cannot browse outside approved storage"); return
+        if (!hasAllFilesAccess()) { showMediaHome(); return }
+        val folder = runCatching { directory.canonicalFile }.getOrNull()
+        val root = folder?.let { containingVolume(it, storageLocations().mapNotNull { v -> v.directory }) }
+        if (folder == null || root == null || !folder.isDirectory || !folder.canRead()) {
+            showMediaHome()
+            toast("Storage unavailable. Reconnect the drive or choose an approved folder.")
+            return
         }
-        if (!hasAllFilesAccess()) { render(); return }
-        layout("Internal storage • ${folder.name}")
-        val stat = android.os.StatFs(root.path)
-        val capacity = stat.totalBytes
-        val available = stat.availableBytes
-        note("Internal shared storage · ${formatSize(capacity - available)} used of ${formatSize(capacity)} · ${formatSize(available)} free")
+        layout("Shared storage", compact = true)
+        storageRefresh = { browseInternal(folder) }
+        storageRows(root)
+        note(folder.path)
+        if (folder != root) button("↑ Parent folder") { browseInternal(folder.parentFile ?: root) }
+        button("Media library & storage access") { showMediaHome() }
+        val entriesView = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val loading = TextView(this).apply {
+            text = "Loading folder…"
+            setTextColor(0xfff1e8d8.toInt())
+        }
+        entriesView.addView(loading)
+        val tools = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
+        val filesView = content
+        button("Folder tools · Search, sort, paste & create") {
+            tools.visibility = if (tools.visibility == View.GONE) View.VISIBLE else View.GONE
+        }
+        content.addView(tools)
+        content.addView(entriesView)
+        content = tools
         button("Installed apps (launchable)") { showInstalledApps() }
         button("Private Vault") { showVault() }
         button("Security & app lock") { showSecuritySettings() }
         if (pin.lockEnabled) button("Lock now") { unlocked = false; unlock() }
         button("USB OTG, SD cards & providers") { showVolumes() }
-        button("Browse approved folder") { render() }
+        if (currentFolder != null) button("Browse approved folder") { render() }
         button("Search in this folder") { textDialog("Filter names (current folder)", query) { query = it; browseInternal(folder) } }
         if (query.isNotBlank()) button("Clear search: $query") { query = ""; browseInternal(folder) }
         button(if (sortBySize) "Sort: size ↓" else "Sort: name A–Z") { sortBySize = !sortBySize; browseInternal(folder) }
         button(if (showHidden) "Hide dotfiles" else "Show dotfiles") { showHidden = !showHidden; browseInternal(folder) }
         if (clipboard != null) button("Paste ${if (cutClipboard) "move" else "copy"}: ${clipboard?.name}") { pasteInto(folder) }
         if (clipboard != null) button("Clear copy/move selection") { clipboard = null; browseInternal(folder) }
-        if (folder != root) button("⬆ Parent") { browseInternal(folder.parentFile ?: root) }
+
         button("Create new folder") { textDialog("Folder name") { name ->
             val target = java.io.File(folder, name)
             if (name.isNotBlank() && !name.contains('/') && target.mkdir()) browseInternal(folder)
@@ -181,10 +150,13 @@ internal fun MainActivity.browseInternal(directory: java.io.File) {
         val filter = query
         val hidden = showHidden
         val sizeSort = sortBySize
-        note("Loading internal storage…")
+        button("Refresh folder") { browseInternal(folder) }
+        content = filesView
         listingExecutor.execute {
             val children = try {
-                val entries = folder.listFiles()?.asSequence()?.filter { (hidden || !it.name.startsWith(".")) && it.name.contains(filter, ignoreCase = true) }?.toList() ?: emptyList()
+                val entries = (folder.listFiles() ?: throw java.io.IOException("Folder unavailable"))
+                    .filter { (hidden || !it.name.startsWith(".")) && it.name.contains(filter, ignoreCase = true) &&
+                        !java.nio.file.Files.isSymbolicLink(it.toPath()) }
                 if (sizeSort) entries.sortedWith(compareByDescending<java.io.File> { it.isDirectory }.thenByDescending { it.length() })
                 else entries.sortedWith(compareByDescending<java.io.File> { it.isDirectory }.thenBy { it.name.lowercase() })
             } catch (e: Exception) {
@@ -195,7 +167,7 @@ internal fun MainActivity.browseInternal(directory: java.io.File) {
             Log.d("MM621", "Internal storage listing: ${children.size} entries")
             runOnUiThread {
                 if (listingGeneration != generation || isFinishing || isDestroyed) return@runOnUiThread
-                note("${children.size} entries · Android still restricts protected system folders.")
+                loading.text = "${children.size} items · Hold an item for actions"
         for (item in children.take(1500)) {
             val row = TextView(this).apply {
                 text = (if (item.isDirectory) "📁 " else "📄 ") + item.name +
@@ -208,12 +180,11 @@ internal fun MainActivity.browseInternal(directory: java.io.File) {
                 }
                 setOnLongClickListener { manageInternal(item, folder); true }
             }
-            content.addView(row)
+            entriesView.addView(row)
         }
         if (children.size > 1500) note("Showing first 1,500 entries.")
             }
         }
-        button("Refresh folder") { browseInternal(folder) }
     }
 
 
@@ -229,27 +200,13 @@ internal fun MainActivity.previewNativeFile(file: java.io.File) {
 
 internal fun MainActivity.showVolumes() {
     if (!unlocked) { unlock(); return }
-    layout("Storage locations")
-    button("← File explorer") { render() }
+    layout("Storage locations", compact = true)
+    storageRefresh = { showVolumes() }
+    storageRows()
+    button("← Storage & media") { showMediaHome() }
     note("Attach a USB drive or insert an SD card, then select a folder in the Android picker. Some drives are read-only.")
     button("Choose a folder or installed storage provider") { folderPicker.launch(null) }
     button("Refresh connected drives") { showVolumes() }
-    val manager = getSystemService(android.os.storage.StorageManager::class.java)
-    val drives = manager?.storageVolumes.orEmpty().filter {
-        it.isRemovable && (it.state == Environment.MEDIA_MOUNTED ||
-            it.state == Environment.MEDIA_MOUNTED_READ_ONLY)
-    }
-    if (drives.isEmpty()) note("No mounted removable volumes detected.")
-    for (drive in drives) {
-        val label = drive.getDescription(this)
-        val access = if (drive.state == Environment.MEDIA_MOUNTED_READ_ONLY) "read only" else "mounted"
-        button("$label · $access") {
-            val initial = drive.uuid?.let {
-                DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "$it:")
-            }
-            folderPicker.launch(initial)
-        }
-    }
     for (grant in contentResolver.persistedUriPermissions) {
         if (!grant.isReadPermission || !DocumentsContract.isTreeUri(grant.uri)) continue
         val tree = DocumentFile.fromTreeUri(this, grant.uri) ?: continue

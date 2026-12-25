@@ -39,6 +39,14 @@ class MainActivity : FragmentActivity() {
     internal var backgroundAt = 0L
     internal var audio: MediaPlayer? = null
     internal var awaitingAllFilesPermission = false
+    internal var awaitingMediaSettings: MediaKind? = null
+    internal var storageRefresh: (() -> Unit)? = null
+    private var lastAccess = false
+    private val storageReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context, intent: Intent) {
+            if (unlocked && !isFinishing && !isDestroyed) storageRefresh?.invoke()
+        }
+    }
     internal var showHidden = true
     internal var sortBySize = false
     internal var query = ""
@@ -143,7 +151,20 @@ class MainActivity : FragmentActivity() {
         super.onDestroy()
     }
 
+    override fun onStart() {
+        super.onStart()
+        val filter = android.content.IntentFilter().apply {
+            addAction(Intent.ACTION_MEDIA_MOUNTED)
+            addAction(Intent.ACTION_MEDIA_UNMOUNTED)
+            addAction(Intent.ACTION_MEDIA_REMOVED)
+            addAction(Intent.ACTION_MEDIA_BAD_REMOVAL)
+            addDataScheme("file")
+        }
+        ContextCompat.registerReceiver(this, storageReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+    }
+
     override fun onStop() {
+        unregisterReceiver(storageReceiver)
         super.onStop()
         backgroundAt = System.currentTimeMillis()
         audio?.release()
@@ -154,22 +175,35 @@ class MainActivity : FragmentActivity() {
         if (!::pin.isInitialized) return
         if (pin.lockEnabled && unlocked && backgroundAt > 0 &&
             System.currentTimeMillis() - backgroundAt > 30_000L) {
-            awaitingAllFilesPermission = false
+            awaitingMediaSettings = null
             unlocked = false
             unlock()
             return
         }
-        if (awaitingAllFilesPermission) {
+        if (!unlocked) return
+        val wasAway = backgroundAt > 0
+        backgroundAt = 0L
+        val gainedAccess = !lastAccess && hasAllFilesAccess()
+        lastAccess = hasAllFilesAccess()
+        val media = awaitingMediaSettings
+        awaitingMediaSettings = null
+        if (media != null && mediaPermissionGranted(media)) {
+            showMediaFolders(media)
+            return
+        }
+        if (awaitingAllFilesPermission || (wasAway && gainedAccess && storageRefresh != null)) {
             awaitingAllFilesPermission = false
             if (unlocked && hasAllFilesAccess()) {
                 browseInternal(Environment.getExternalStorageDirectory())
                 return
             }
-            if (unlocked) toast("Storage access not granted. You can still select individual folders.")
+            toast("Storage access not granted. You can still select individual folders.")
         }
+        if (wasAway) storageRefresh?.invoke()
     }
 
-    internal fun layout(title: String) {
+    internal fun layout(title: String, compact: Boolean = false) {
+        storageRefresh = null
         listingGeneration++
         rootLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -187,7 +221,7 @@ class MainActivity : FragmentActivity() {
             scaleType = ImageView.ScaleType.FIT_CENTER
             contentDescription = "Media-Manager TN-621 logo"
         }
-        rootLayout.addView(brandIcon, LinearLayout.LayoutParams(-1, (100 * resources.displayMetrics.density).toInt()))
+        if (!compact) rootLayout.addView(brandIcon, LinearLayout.LayoutParams(-1, (100 * resources.displayMetrics.density).toInt()))
         rootLayout.addView(header)
         val scroll = ScrollView(this)
         content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -229,8 +263,10 @@ class MainActivity : FragmentActivity() {
             }
             error("This link cannot be opened. Select a document from a trusted provider.")
         }
-        val launchExplorer = getSharedPreferences("mm621-settings", MODE_PRIVATE).getBoolean("open-explorer-on-launch", false)
-        if (launchExplorer && hasAllFilesAccess()) browseInternal(Environment.getExternalStorageDirectory()) else showMediaHome()
+        val launchExplorer = getSharedPreferences("mm621-settings", MODE_PRIVATE).getBoolean("open-explorer-on-launch", true)
+        val openStorage = awaitingAllFilesPermission || launchExplorer
+        awaitingAllFilesPermission = false
+        if (openStorage && hasAllFilesAccess()) browseInternal(Environment.getExternalStorageDirectory()) else showMediaHome()
     }
 
 

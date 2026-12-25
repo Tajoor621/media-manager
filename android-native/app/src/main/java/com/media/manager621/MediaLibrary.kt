@@ -84,6 +84,7 @@ internal fun MainActivity.showMediaPermissionDialog(kind: MediaKind, permanent: 
             if (permanent) {
                 val i = android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                     android.net.Uri.parse("package:$packageName"))
+                awaitingMediaSettings = kind
                 startActivity(i)
             } else requestMediaAccess(kind)
         }
@@ -93,15 +94,20 @@ internal fun MainActivity.showMediaPermissionDialog(kind: MediaKind, permanent: 
 
 internal fun MainActivity.showMediaHome() {
     if (!unlocked) { unlock(); return }
-    layout("Media library")
-    note("Browse Photos, Videos and Music stored on this device. Access is optional; SAF file browsing remains available without it.")
+    layout("Storage & media", compact = true)
+    storageRefresh = { showMediaHome() }
+    storageRows()
+    button("Memory cards & approved folders") { showVolumes() }
+    note("Media permissions show allowed photos, videos and music. Select a folder for other files.")
     button("Photos") { showMediaFolders(MediaKind.PHOTOS) }
     button("Videos") { showMediaFolders(MediaKind.VIDEOS) }
     button("Music") { showMediaFolders(MediaKind.MUSIC) }
     button("Open SAF folder") { folderPicker.launch(null) }
-    if (hasAllFilesAccess()) button("Internal storage explorer") { browseInternal(android.os.Environment.getExternalStorageDirectory()) }
     button("Security & app lock") { showSecuritySettings() }
-    button("File explorer setup") { render() }
+    if (currentFolder != null) button("Return to approved folder") { render() }
+    button("Installed apps") { showInstalledApps() }
+    button("Private Vault") { showVault() }
+    if (pin.lockEnabled) button("Lock now") { unlocked = false; unlock() }
 }
 
 internal fun MainActivity.showMediaFolders(kind: MediaKind) {
@@ -111,6 +117,8 @@ internal fun MainActivity.showMediaFolders(kind: MediaKind) {
         return
     }
     layout("${kind.name.lowercase().replaceFirstChar { it.uppercase() }} • folders")
+    storageRefresh = { if (mediaPermissionGranted(kind)) showMediaFolders(kind) else showMediaHome() }
+    storageRows()
     button("← Media library") { showMediaHome() }
     note("Loading media folders…")
     val generation = listingGeneration
@@ -120,13 +128,25 @@ internal fun MainActivity.showMediaFolders(kind: MediaKind) {
             runOnUiThread { if (generation == listingGeneration && !isFinishing) error("Cannot read media library: ${e.message}") }
             emptyList()
         }
-        val grouped = items.groupBy { it.folderKey }.toSortedMap(String.CASE_INSENSITIVE_ORDER)
+        val grouped = items.groupBy { it.folderKey }.toSortedMap()
         runOnUiThread {
             if (generation != listingGeneration || isFinishing || isDestroyed) return@runOnUiThread
             if (content.childCount > 0) content.removeViewAt(content.childCount - 1)
             if (grouped.isEmpty()) note("No media folders found in the currently granted library.")
+            val locations = storageLocations()
+            var previous: String? = null
             grouped.forEach { (key, rows) ->
-                button("${MediaGrouping.folderLabel(key)} (${rows.size})") { showMediaFolder(kind, key, rows) }
+                val volume = key.substringBefore('/')
+                if (volume != previous && Build.VERSION.SDK_INT >= 29) {
+                    val location = locations.firstOrNull {
+                        if (it.primary) volume == MediaStore.VOLUME_EXTERNAL_PRIMARY
+                        else it.uuid?.equals(volume, ignoreCase = true) == true
+                    }
+                    note(location?.label ?: volume)
+                    previous = volume
+                }
+                val relative = if (Build.VERSION.SDK_INT >= 29) key.substringAfter('/', "Top level") else key
+                button("$relative (${rows.size})") { showMediaFolder(kind, key, rows) }
             }
         }
     }
