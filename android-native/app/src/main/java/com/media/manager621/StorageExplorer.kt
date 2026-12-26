@@ -257,9 +257,11 @@ internal fun MainActivity.showInstalledApps(filter: String = "") {
                 val info = runCatching { pm.getPackageInfo(pkg, 0) }.getOrNull()
                 val version = info?.versionName ?: "unknown"
                 val installed = info?.let { java.text.DateFormat.getDateInstance().format(java.util.Date(it.firstInstallTime)) }
+                val base = java.io.File(app.activityInfo.applicationInfo.sourceDir)
+                readForScreen({ base.length() }) { size ->
                 AlertDialog.Builder(this).setTitle(label)
-                    .setMessage("Package: $pkg\nVersion: $version\nInstalled: ${installed ?: "unknown"}\nManage permissions, storage and uninstall in App info.")
-                    .setNegativeButton("Cancel", null)
+                    .setMessage("Package: $pkg\nVersion: $version\nBase APK: ${formatSize(size)}\nInstalled: ${installed ?: "unknown"}\nManage permissions, storage and uninstall in App info.")
+                    .setNegativeButton("Share base APK") { _, _ -> sendFiles(listOf(base)) }
                     .setNeutralButton("Launch") { _, _ ->
                         val launch = pm.getLaunchIntentForPackage(pkg)
                         if (launch == null) error("App unavailable")
@@ -269,6 +271,7 @@ internal fun MainActivity.showInstalledApps(filter: String = "") {
                         startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                             Uri.parse("package:$pkg")))
                     }.show()
+                }
             }
         }
     }
