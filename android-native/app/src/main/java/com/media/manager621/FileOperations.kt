@@ -367,15 +367,7 @@ internal fun MainActivity.openFile(uri: Uri, name: String, mime: String, length:
                     override fun onViewDetachedFromWindow(v: android.view.View) { work.cancel(true) }
                 })
             }
-            mime.startsWith("video/") -> {
-                val video = VideoView(this).apply {
-                    setVideoURI(uri)
-                    setMediaController(MediaController(this@openFile))
-                    layoutParams = LinearLayout.LayoutParams(-1, 700)
-                    setOnErrorListener { _, _, _ -> error("Unsupported video codec"); true }
-                    start()
-                }
-                content.addView(video)
+            mime.startsWith("video/") -> { video(uri)
             }
             mime.startsWith("audio/") -> {
                 val controls = mapOf("Play" to "play","Add to queue" to "queue","Pause / resume" to "pause",
