@@ -101,12 +101,8 @@ internal fun MainActivity.showNativeDetails(file: java.io.File) {
 
 internal fun MainActivity.pasteInto(destination: java.io.File) {
         val source = clipboard ?: return
-        if (!source.exists()) { error("Original no longer exists"); clipboard = null; return }
+
         val target = java.io.File(destination, source.name)
-        if (target.exists() || source.canonicalFile == target.canonicalFile ||
-            (source.isDirectory && destination.canonicalFile.toPath().startsWith(source.canonicalFile.toPath()))) {
-            error("Cannot paste: destination exists or is inside source"); return
-        }
         AlertDialog.Builder(this).setTitle(if (cutClipboard) "Move here?" else "Copy here?")
             .setMessage("${source.name} → ${destination.absolutePath}")
             .setNegativeButton("Cancel", null)
@@ -126,16 +122,19 @@ internal fun MainActivity.pasteInto(destination: java.io.File) {
 
 
 internal fun MainActivity.createZip(source: java.io.File, parent: java.io.File) {
-        val zipFile = java.io.File(parent, "${source.name}.zip")
-        if (zipFile.exists()) { error("ZIP already exists"); return }
+        val destination = java.io.File(parent, "${source.name}.zip")
         AlertDialog.Builder(this).setTitle("Create ZIP?")
             .setMessage("Compress ${source.name} in this folder. Large files may take time.")
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Create") { _, _ ->
                 fileJob {
+                val zipFile = java.io.File(parent,".zip-" + java.util.UUID.randomUUID())
                 try {
+                    check(!destination.exists() && zipFile.createNewFile())
                     java.util.zip.ZipOutputStream(zipFile.outputStream().buffered()).use { zip ->
                         fun add(current: java.io.File, relative: String) {
+                            checkpoint()
+                            require(!java.nio.file.Files.isSymbolicLink(current.toPath()))
                             if (current.isDirectory) {
                                 val children = current.listFiles() ?: throw java.io.IOException("Cannot list ${current.name}")
                                 if (children.isEmpty()) {
@@ -159,6 +158,8 @@ internal fun MainActivity.createZip(source: java.io.File, parent: java.io.File) 
                         }
                         add(source, source.name)
                     }
+                    checkpoint()
+                    java.nio.file.Files.move(zipFile.toPath(),destination.toPath())
                     runOnUiThread { browseInternal(parent) }
                 } catch (e: Exception) {
                     zipFile.delete()
@@ -170,14 +171,15 @@ internal fun MainActivity.createZip(source: java.io.File, parent: java.io.File) 
 
 
 internal fun MainActivity.extractZip(file: java.io.File, parent: java.io.File) {
-        val folder = java.io.File(parent, file.nameWithoutExtension)
-        if (folder.exists()) { error("Extraction folder already exists"); return }
+        val destination = java.io.File(parent, file.nameWithoutExtension)
         AlertDialog.Builder(this).setTitle("Extract ZIP?")
-            .setMessage("Extract to ${folder.name}/. Archive entries are checked against unsafe paths.")
+            .setMessage("Extract to ${destination.name}/. Archive entries are checked against unsafe paths.")
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Extract") { _, _ ->
                 fileJob {
+                    val folder = java.io.File(parent,".extract-" + java.util.UUID.randomUUID())
                     try {
+                        check(!destination.exists())
                         require(folder.mkdir()) { "Cannot create extraction folder" }
                         val root = folder.canonicalFile.toPath()
                         var count = 0
@@ -207,6 +209,8 @@ internal fun MainActivity.extractZip(file: java.io.File, parent: java.io.File) {
                                 zip.closeEntry()
                             }
                         }
+                        checkpoint()
+                        java.nio.file.Files.move(folder.toPath(),destination.toPath())
                         runOnUiThread { browseInternal(parent) }
                     } catch (e: Exception) {
                         folder.deleteRecursively()
@@ -389,13 +393,14 @@ internal fun MainActivity.openFile(uri: Uri, name: String, mime: String, length:
                             .setMessage("This will replace the contents of the selected file.")
                             .setNegativeButton("Cancel", null)
                             .setPositiveButton("Overwrite") { _, _ ->
-                                try {
+                                val bytes = editor.text.toString().toByteArray()
+                                fileJob { try {
                                     require(uri.scheme == "file") { "Provider cannot guarantee atomic replacement. Edit a local copy instead." }
                                     val target = java.io.File(requireNotNull(uri.path))
                                     require(hasAllFilesAccess() && containingVolume(target,storageLocations().mapNotNull { it.directory }) != null)
-                                    AtomicFiles.save(target) { it.write(editor.text.toString().toByteArray()) }
-                                    toast("Saved")
-                                } catch (e: Exception) { error("Save failed: ${e.message}") }
+                                    AtomicFiles.save(target) { it.write(bytes); checkpoint() }
+                                    runOnUiThread { toast("Saved") }
+                                } catch (e: Exception) { runOnUiThread { error("Save failed: ${e.message}") } } }
                             }.show()
                     }
                 } catch (e: Exception) { error("Text preview failed: ${e.message}") }

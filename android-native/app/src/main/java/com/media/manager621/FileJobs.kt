@@ -49,15 +49,14 @@ class FileJobs : Service() {
         }
         if (count++ == 0) { running=id; notifyJob(running,0) }
         worker.execute {
-            var steps = 0L
-            progress.set {
-                if (id in cancelled) throw java.io.InterruptedIOException("Cancelled")
-                if (++steps % 64L == 0L) notifyJob(id,steps)
-            }
+            val monitor = JobProgress({ id in cancelled }) { notifyJob(id,it) }
+            progress.set(monitor::advance)
             try {
                 notifyJob(id,0)
                 checkpoint()
                 work()
+            } catch (_: java.io.InterruptedIOException) {
+                mainExecutorCompat { android.widget.Toast.makeText(this,"Cancelled",android.widget.Toast.LENGTH_SHORT).show() }
             } finally {
                 cancelled.remove(id)
                 progress.remove()
