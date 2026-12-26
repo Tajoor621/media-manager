@@ -61,6 +61,7 @@ internal class RemoteScreen : OnlineStorage {
                 }
             }
         }
+        button("Cloud folders · Android providers") { cloudLocations() }
         button("Add connection") {
             val fields = LinearLayout(this).apply { orientation=LinearLayout.VERTICAL }
             val type = Spinner(this)
