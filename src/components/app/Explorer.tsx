@@ -12,7 +12,13 @@ const fixed = new Set<string>(Object.values(FOLDER_IDS));
 export function Explorer({ start, close }: { start: string; close: () => void }) {
   const nodes = useFiles((s) => s.nodes);
   const { children, size } = useMemo(() => libraryIndex(Object.values(nodes)), [nodes]);
-  const [paths, setPaths] = useState([start, ROOT_ID]);
+  const [paths, setPaths] = useState(()=>[0,1].map(i=>{
+    try {const id=localStorage.getItem("pane-"+i);if(id&&nodes[id]?.kind==="folder"&&id!=="trash")return id}catch{/* transient */}
+    return i?ROOT_ID:start;
+  }));
+  const [visible,setVisible]=useState(0);
+  const [history]=useState<string[][]>([[],[]]);
+  useEffect(()=>{try{paths.forEach((id,i)=>localStorage.setItem("pane-"+i,id))}catch{/* transient */}},[paths]);
   const [active, setActive] = useState(0);
   const [ids, select] = useState<string[]>([]);
   const [pattern, setPattern] = useState("{name}-{n}");
@@ -34,7 +40,8 @@ export function Explorer({ start, close }: { start: string; close: () => void })
     useFiles.getState().openViewer(id);
     useFiles.getState().clearSelection();
   }
-  function navigate(side: number, id: string) {
+  function navigate(side: number, id: string,back=false) {
+    if(!back&&paths[side]!==id)history[side].push(paths[side]);
     if (side === active) select([]);
     setPaths(paths.map((p, i) => (side === i ? id : p)));
   }
@@ -106,7 +113,8 @@ export function Explorer({ start, close }: { start: string; close: () => void })
           <input type="checkbox" checked={disk} onChange={() => setDisk(!disk)} /> Disk map
         </label>
       </div>
-      <div className="grid min-h-0 flex-1 grid-cols-2 gap-2">
+      <button className="text-xs text-gold sm:hidden landscape:hidden" onClick={()=>setVisible(1-visible)}>Switch to {folders[1-visible].name}</button>
+      <div className="grid min-h-0 flex-1 grid-cols-1 sm:grid-cols-2 landscape:grid-cols-2 gap-2">
         {folders.map((folder, side) => {
           const items = [...(children.get(folder.id) ?? [])].sort(
             (a, b) => (disk ? size(b) - size(a) : 0) || a.name.localeCompare(b.name),
@@ -116,11 +124,12 @@ export function Explorer({ start, close }: { start: string; close: () => void })
             <div
               key={side}
               className={
-                "flex min-h-0 flex-col overflow-hidden rounded-lg border " +
+                (visible===side?"flex ":"hidden sm:flex landscape:flex ")+"min-h-0 flex-col overflow-hidden rounded-lg border " +
                 (side === active ? "border-gold" : "border-border")
               }
             >
               <div className="flex items-center bg-elevated p-2 text-sm">
+                <button className="text-xs" disabled={!history[side].length} onClick={()=>navigate(side,history[side].pop()??ROOT_ID,true)}>Back</button>
                 <button
                   className="p-1"
                   aria-label="Parent folder"
