@@ -56,12 +56,12 @@ internal fun MainActivity.manageInternal(file: java.io.File, parent: java.io.Fil
                 5 -> {
                     if (file.isDirectory) error("Use Copy to another folder for directory copies.")
                     else textDialog("Copy as", "Copy of ${file.name}") { name ->
-                        try {
+                        fileJob { try {
                             val dest = java.io.File(parent, name)
                             require(FileSafety.isSafeLeafName(name) && !dest.exists())
-                            AtomicFiles.copy(file,dest)
-                            browseInternal(parent)
-                        } catch (e: Exception) { error("Copy failed: ${e.message}") }
+                            AtomicFiles.copy(file,dest,tick=::checkpoint)
+                            runOnUiThread { browseInternal(parent) }
+                        } catch (e: Exception) { runOnUiThread { error("Copy failed: ${e.message}") } } }
                     }
                 }
                 6 -> createZip(file, parent)
@@ -116,11 +116,16 @@ internal fun MainActivity.pasteInto(destination: java.io.File) {
             .setMessage("${source.name} → ${destination.absolutePath}")
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Continue") { _, _ ->
-                try {
-                    AtomicFiles.copy(source,target,cutClipboard)
-                    if (cutClipboard) clipboard = null
-                    browseInternal(destination)
-                } catch (e: Exception) { error("Copy/move failed: ${e.message}") }
+                val move = cutClipboard
+                fileJob {
+                    try {
+                        AtomicFiles.copy(source,target,move,::checkpoint)
+                        runOnUiThread {
+                            if (move && clipboard == source) clipboard = null
+                            if (!isDestroyed) browseInternal(destination)
+                        }
+                    } catch (e: Exception) { runOnUiThread { if (!isDestroyed) error("Transfer failed: ${e.message}") } }
+                }
             }.show()
     }
 
@@ -132,7 +137,7 @@ internal fun MainActivity.createZip(source: java.io.File, parent: java.io.File) 
             .setMessage("Compress ${source.name} in this folder. Large files may take time.")
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Create") { _, _ ->
-                Thread {
+                fileJob {
                 try {
                     java.util.zip.ZipOutputStream(zipFile.outputStream().buffered()).use { zip ->
                         fun add(current: java.io.File, relative: String) {
@@ -145,7 +150,15 @@ internal fun MainActivity.createZip(source: java.io.File, parent: java.io.File) 
                                 for (child in children) add(child, "$relative/${child.name}")
                             } else {
                                 zip.putNextEntry(java.util.zip.ZipEntry(relative))
-                                current.inputStream().use { it.copyTo(zip) }
+                                current.inputStream().use { input ->
+                                    val chunk = ByteArray(65536)
+                                    while (true) {
+                                        checkpoint()
+                                        val n = input.read(chunk)
+                                        if (n < 0) break
+                                        zip.write(chunk,0,n)
+                                    }
+                                }
                                 zip.closeEntry()
                             }
                         }
@@ -156,7 +169,7 @@ internal fun MainActivity.createZip(source: java.io.File, parent: java.io.File) 
                     zipFile.delete()
                     runOnUiThread { error("ZIP creation failed: ${e.message}") }
                 }
-                }.start()
+                }
             }.show()
     }
 
@@ -168,7 +181,7 @@ internal fun MainActivity.extractZip(file: java.io.File, parent: java.io.File) {
             .setMessage("Extract to ${folder.name}/. Archive entries are checked against unsafe paths.")
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Extract") { _, _ ->
-                Thread {
+                fileJob {
                     try {
                         require(folder.mkdir()) { "Cannot create extraction folder" }
                         val root = folder.canonicalFile.toPath()
@@ -187,6 +200,7 @@ internal fun MainActivity.extractZip(file: java.io.File, parent: java.io.File) {
                                     out.outputStream().use { stream ->
                                         val buffer = ByteArray(32_768)
                                         while (true) {
+                                            checkpoint()
                                             val n = zip.read(buffer)
                                             if (n < 0) break
                                             total += n
@@ -203,7 +217,7 @@ internal fun MainActivity.extractZip(file: java.io.File, parent: java.io.File) {
                         folder.deleteRecursively()
                         runOnUiThread { error("ZIP extraction failed: ${e.message}") }
                     }
-                }.start()
+                }
             }.show()
     }
 
@@ -221,11 +235,11 @@ internal fun MainActivity.transferSafFile(
         .setNegativeButton("Cancel", null)
         .setPositiveButton("Transfer") { _, _ ->
             toast("Transferring file in background…")
-            listingExecutor.execute {
+            fileJob {
 
                 try {
                     val repository = SafFileRepository(contentResolver)
-                    repository.copyFile(source.uri,destination,name,source.type ?: "application/octet-stream")
+                    repository.copyFile(source.uri,destination,name,source.type ?: "application/octet-stream",::checkpoint)
                     val removed = !move || repository.delete(source)
                     runOnUiThread {
                         if (!isFinishing && !isDestroyed) {
@@ -271,11 +285,11 @@ internal fun MainActivity.manage(file: DocumentFile) {
                     textDialog("Copy as", "Copy of ${file.name ?: "file"}") { newName ->
                         if (!FileSafety.isSafeLeafName(newName)) { error("Invalid file name"); return@textDialog }
                         toast("Copying file…")
-                        listingExecutor.execute {
+                        fileJob {
 
                             try {
                                 val repo = SafFileRepository(contentResolver)
-                                repo.copyFile(file.uri,folder,newName,file.type ?: "application/octet-stream")
+                                repo.copyFile(file.uri,folder,newName,file.type ?: "application/octet-stream",::checkpoint)
                                 runOnUiThread { if (!isFinishing && !isDestroyed) { toast("Copy complete"); render() } }
                             } catch (e: Exception) {
 

@@ -70,7 +70,7 @@ private fun MainActivity.authorizeVault(name: String?, action: (javax.crypto.Cip
     }
     fun perform(cipher: javax.crypto.Cipher?) {
         if (!unlocked || isDestroyed) return
-        listingExecutor.execute {
+        fileJob {
             try { action(cipher) }
             catch (e: Exception) { runOnUiThread { if (!isDestroyed) error(e.message ?: VaultPolicy.recovery) } }
         }

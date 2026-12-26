@@ -34,19 +34,26 @@ class SafFileRepository(private val resolver: ContentResolver) {
 
     fun delete(file: DocumentFile): Boolean = file.delete()
 
-    fun copyFile(source: Uri, parent: DocumentFile, name: String, mime: String) {
+    fun copyFile(source: Uri, parent: DocumentFile, name: String, mime: String, tick: () -> Unit = {}) {
         FileSafety.requireSafeLeafName(name)
         require(parent.findFile(name) == null)
         val temp = createFile(parent,mime,"transfer-" + java.util.UUID.randomUUID())
         try {
             requireNotNull(resolver.openInputStream(source)).use { input ->
                 requireNotNull(resolver.openOutputStream(temp.uri)).use { output ->
-                    input.copyTo(output)
+                    val buf = ByteArray(65536)
+                    while (true) {
+                        tick()
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        output.write(buf,0,n)
+                    }
                     output.flush()
                 }
             }
             fun digest(uri: Uri) = AtomicFiles.digest(requireNotNull(resolver.openInputStream(uri)))
             require(digest(source) == digest(temp.uri)) { "Verification failed" }
+            tick()
             check(parent.findFile(name) == null && temp.renameTo(name)) { "Provider cannot commit this transfer" }
         } catch (e: Exception) { temp.delete(); throw e }
     }

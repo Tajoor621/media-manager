@@ -74,7 +74,13 @@ class Vault(private val context: Context) {
                     output.write(cipher.iv.size)
                     output.write(cipher.iv)
                     javax.crypto.CipherOutputStream(output, cipher).use { encrypted ->
-                        input.copyTo(encrypted)
+                        val buf = ByteArray(65536)
+                        while (true) {
+                            checkpoint()
+                            val n = input.read(buf)
+                            if (n < 0) break
+                            encrypted.write(buf,0,n)
+                        }
                     }
                 }
             }
