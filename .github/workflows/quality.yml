@@ -28,6 +28,8 @@ jobs:
         run: npm ci
       - run: sudo apt-get update && sudo apt-get install -y rclone
       - run: python3 -m unittest discover -s companion -v
+      - run: npm audit --audit-level=high
+        continue-on-error: true
       - name: TypeScript check
         run: npm run typecheck
       - name: Unit tests

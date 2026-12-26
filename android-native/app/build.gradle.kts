@@ -14,6 +14,8 @@ android {
     }
     flavorDimensions += "distribution"
     productFlavors {
+        create("core") { dimension = "distribution"; buildConfigField("boolean","ALLOW_ALL_FILES","false") }
+        create("full") { dimension = "distribution"; buildConfigField("boolean","ALLOW_ALL_FILES","true") }
         create("standard") {
             dimension = "distribution"
             buildConfigField("boolean", "ALLOW_ALL_FILES", "true")

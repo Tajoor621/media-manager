@@ -32,7 +32,14 @@ jobs:
           gradle-version: "8.10.2"
       - name: Compile native Android debug APK
         working-directory: android-native
-        run: gradle :core:files:testDebugUnitTest :app:testStandardDebugUnitTest :app:assembleStandardDebug :app:assembleFossDebug :app:assemblePlayDebug :app:assembleSystemDebug --stacktrace
+        run: gradle :core:files:testDebugUnitTest :app:testStandardDebugUnitTest :app:assembleStandardDebug :app:assembleFossDebug :app:assemblePlayDebug :app:assembleSystemDebug :app:assembleCoreDebug :app:assembleFullDebug --stacktrace
+      - name: Check core and full merged permissions
+        run: |
+          set -eo pipefail
+          python3 scripts/manifest-gate.py test
+          for flavor in core full; do
+            "$ANDROID_HOME/build-tools/35.0.0/aapt" dump permissions "android-native/app/build/outputs/apk/$flavor/debug/app-$flavor-debug.apk" | python3 scripts/manifest-gate.py "$flavor"
+          done
       - name: Android lint (standard distribution)
         working-directory: android-native
         run: gradle :app:lintStandardDebug --stacktrace

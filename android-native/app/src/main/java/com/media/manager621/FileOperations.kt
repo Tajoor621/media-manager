@@ -186,7 +186,7 @@ internal fun MainActivity.extractZip(file: java.io.File, parent: java.io.File) {
                             while (true) {
                                 val entry = zip.nextEntry ?: break
                                 count++
-                                require(count <= 20_000) { "Too many ZIP entries" }
+                                checkZip(count,total,file.length())
                                 val out = java.io.File(folder, entry.name)
                                 require(out.canonicalFile.toPath().startsWith(root)) { "Unsafe archive entry" }
                                 if (entry.isDirectory) require(out.isDirectory || out.mkdirs()) { "Cannot create directory" }
@@ -199,7 +199,7 @@ internal fun MainActivity.extractZip(file: java.io.File, parent: java.io.File) {
                                             val n = zip.read(buffer)
                                             if (n < 0) break
                                             total += n
-                                            require(total <= 2_000_000_000L) { "ZIP exceeds 2 GB extraction safety limit" }
+                                            checkZip(count,total,file.length())
                                             stream.write(buffer, 0, n)
                                         }
                                     }
