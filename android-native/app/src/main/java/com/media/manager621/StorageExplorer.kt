@@ -106,6 +106,7 @@ internal fun MainActivity.browseInternal(directory: java.io.File) {
         note(folder.path)
         if (folder != root) button("↑ Parent folder") { browseInternal(folder.parentFile ?: root) }
         button("Media library & storage access") { showMediaHome() }
+        button("Favorites") { favorites(folder){browseInternal(it)} }
         button("Two panes · Transfer files") { openPanes(folder) }
         val entriesView = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val loading = TextView(this).apply {

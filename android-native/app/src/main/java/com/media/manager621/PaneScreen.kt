@@ -55,6 +55,7 @@ private fun MainActivity.showPanes(panes: List<PaneState>, active: Int) {
         column.addView(nav)
         nav.addView(Button(this).apply { text="Back"; setOnClickListener { pane.back(); refresh() } })
         nav.addView(Button(this).apply { text="Up"; isEnabled=folder!=root; setOnClickListener { folder.parentFile?.let { open(it) } } })
+        column.addView(Button(this).apply { text="Favorites"; setOnClickListener { favorites(folder){open(it)} } })
         val expanded = pane.expanded.toSet()
         readForScreen({
             val rows = mutableListOf<TreeLine>()
