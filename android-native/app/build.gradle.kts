@@ -3,8 +3,6 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 android {
-    sourceSets.getByName("full").java.srcDir("src/online/java")
-    sourceSets.getByName("play").java.srcDir("src/online/java")
     namespace = "com.media.manager621"
     compileSdk = 36
     defaultConfig {
@@ -36,6 +34,8 @@ android {
             buildConfigField("boolean", "ALLOW_ALL_FILES", "true")
         }
     }
+    sourceSets.getByName("full").java.srcDir("src/online/java")
+    sourceSets.getByName("play").java.srcDir("src/online/java")
     buildFeatures { buildConfig = true }
     buildTypes { release { isMinifyEnabled = false } }
     compileOptions {
