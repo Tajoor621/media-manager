@@ -5,6 +5,7 @@ import java.io.File
 internal fun MainActivity.archiveScreen(source:File, prefix:String="", selected:MutableSet<String> = mutableSetOf()) {
     if (!unlocked || !hasAllFilesAccess()) return
     layout(source.name+" / "+prefix,compact=true)
+    if(source.extension.equals("apk",true))button("Open in system package installer"){sendFiles(listOf(source),true)}
     button("Back") {
         if(prefix.isEmpty())previewBack?.invoke()
         else archiveScreen(source,prefix.trimEnd('/').substringBeforeLast('/',"").let { if(it.isEmpty())"" else "$it/" },selected)

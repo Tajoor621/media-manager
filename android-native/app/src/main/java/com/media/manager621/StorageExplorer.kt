@@ -231,7 +231,7 @@ internal fun MainActivity.previewNativeFile(file: java.io.File) {
         val mime = android.webkit.MimeTypeMap.getSingleton()
             .getMimeTypeFromExtension(file.extension.lowercase()) ?: "application/octet-stream"
         previewBack = { browseInternal(file.parentFile ?: Environment.getExternalStorageDirectory()) }
-        if (file.extension.lowercase() in listOf("zip","7z")) return archiveScreen(file)
+        if (file.extension.lowercase() in listOf("zip","7z","apk")) return archiveScreen(file)
         if (file.extension.lowercase() in listOf("sqlite","sqlite3","db")) return databaseScreen(file)
         readForScreen({ file.length() }) { openFile(uri, file.name, mime, it) }
     }
