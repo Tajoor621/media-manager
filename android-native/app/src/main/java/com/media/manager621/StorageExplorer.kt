@@ -106,8 +106,7 @@ internal fun MainActivity.browseInternal(directory: java.io.File) {
         note(folder.path)
         if (folder != root) button("↑ Parent folder") { browseInternal(folder.parentFile ?: root) }
         button("Media library & storage access") { showMediaHome() }
-        button("Favorites") { favorites(folder){browseInternal(it)} }
-        button("Two panes · Transfer files") { openPanes(folder) }
+        toolbar(folder)
         if(transfer!=null)button("Paste selection"){pasteSelection(folder)}
         val chosen=linkedSetOf<java.io.File>()
         var selecting=false
