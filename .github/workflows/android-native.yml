@@ -80,7 +80,7 @@ jobs:
             echo "Unexpected commercial SDK in FOSS APK" >&2
             exit 1
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: media-manager-621-native-standard-debug-apk
           path: android-native/app/build/outputs/apk/standard/debug/app-standard-debug.apk
