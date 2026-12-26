@@ -3,6 +3,7 @@
  * Static GitHub Pages build. Prerenders the SPA, copies Nitro/Vercel static
  * assets, and writes 404.html so client routes resolve on project pages.
  */
+import { securePage } from "./pages-policy.mjs";
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, writeFileSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -87,6 +88,8 @@ brandedHtml = brandedHtml.replace(
   `<link rel="icon" type="image/png" href="${basePath}icon-192.png" /></head>`,
 );
 brandedHtml = ensurePagesSeo(brandedHtml);
-writeFileSync(indexPath, brandedHtml);
+writeFileSync(indexPath, securePage(brandedHtml, process.env.COMPANION_ORIGINS));
+const sharePath = join(outDir,"share-target","index.html");
+if(existsSync(sharePath))writeFileSync(sharePath,securePage(readFileSync(sharePath,"utf8"),process.env.COMPANION_ORIGINS));
 writeFileSync(join(outDir, "404.html"), readFileSync(indexPath));
 console.log(`GitHub Pages static site written to ${outDir}`);

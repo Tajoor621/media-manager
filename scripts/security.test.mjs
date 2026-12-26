@@ -56,3 +56,11 @@ test("archive bomb and independent limits",async()=>{
  assert.throws(()=>checkArchive([{size:300000000}],500,true),/256/);
  assert.throws(()=>checkArchive(Array(10001).fill({size:1}),9999),/10,000/);
 });
+
+test("static policy hashes script bodies and rejects broad origins",async()=>{
+ const {securePage}=await import("./pages-policy.mjs");
+ const html=securePage("<head><script>start()</script></head>");
+ assert.match(html,/script-src [^;]*sha256-/);
+ assert.doesNotMatch(html,/script-src [^;]*unsafe-inline/);
+ assert.throws(()=>securePage("", "https://*.example.org"));
+});

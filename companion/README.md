@@ -55,3 +55,7 @@ python3 companion/manager.py --dlna http://192.168.1.20:7879/rootDesc.xml
 ```
 
 Run tests with `python3 -m unittest discover -s companion -v`.
+
+### Static site connection policy
+
+Pages permits the local companion at http://127.0.0.1:8792 and the GitHub public repository API. A browser cannot relax an installed content policy when a URL is typed. For a LAN endpoint set COMPANION_ORIGINS to a comma-separated list of exact trusted HTTPS origins before running npm run build:pages and deploy that build. Do not include paths or wildcards.

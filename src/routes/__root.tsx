@@ -54,12 +54,6 @@ export const Route = createRootRoute({
       { rel: "apple-touch-icon", sizes: "180x180", href: publicUrl("icon-180.png") },
       { rel: "stylesheet", href: appCss },
       { rel: "manifest", href: publicUrl("manifest.webmanifest") },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap",
-      },
     ],
     scripts: [
       {
@@ -72,11 +66,7 @@ export const Route = createRootRoute({
     <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `try{var s=JSON.parse(localStorage.getItem("mm-621-settings")||"{}");if(s.theme==="light")document.documentElement.classList.add("light")}catch(e){}`,
-          }}
-        />
+        <script src={publicUrl("theme.js")} />
       </head>
       <body className="antialiased">
         <PreviewHostBridge />
