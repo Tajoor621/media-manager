@@ -6,6 +6,7 @@ android {
     namespace = "com.media.manager621"
     compileSdk = 36
     defaultConfig {
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         applicationId = "com.media.manager621"
         minSdk = 26
         targetSdk = 36
@@ -42,6 +43,8 @@ android {
     kotlinOptions { jvmTarget = "17" }
 }
 dependencies {
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
     implementation("androidx.recyclerview:recyclerview:1.4.0")
     implementation(project(":core:files"))
     testImplementation("junit:junit:4.13.2")

@@ -48,3 +48,5 @@ New entries require a strong biometric for each operation. Enrollment changes ma
 ## Current release scope
 
 Core uses scoped storage and excludes Internet. Full declares Internet and optional broad storage. Play declares Internet with scoped storage. See the repository files `docs/FEATURE-MATRIX.md` and `docs/PLAY-LISTING.md` for conditions and outstanding device checks. Older phase notes describe historical scope.
+
+On a disposable profile with a strong biometric, install the standard debug and instrumentation APKs. Import a disposable fixture. Run the instrumentation runner with `-e enrollmentPhase before`, add another biometric through Settings, then repeat with `-e enrollmentPhase after` without reinstalling or clearing data. Save both outputs with device model and build. Confirm the old entry remains and opening it shows recovery guidance. Do not use a personal vault for this exercise.
