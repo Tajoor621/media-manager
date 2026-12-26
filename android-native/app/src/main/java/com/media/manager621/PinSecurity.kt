@@ -8,8 +8,8 @@ import javax.crypto.spec.PBEKeySpec
 import android.util.Base64
 
 /** Local PIN gate; it does not encrypt the vault key. */
-class PinSecurity(context: Context) {
-    private val prefs = context.getSharedPreferences("mm621-lock", Context.MODE_PRIVATE)
+class PinSecurity(context: Context, preferenceName: String = "mm621-lock") {
+    private val prefs = context.getSharedPreferences(preferenceName, Context.MODE_PRIVATE)
     private val random = SecureRandom()
     val configured: Boolean get() = prefs.contains("hash")
     var biometricOnly: Boolean
