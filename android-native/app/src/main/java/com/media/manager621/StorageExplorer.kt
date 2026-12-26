@@ -132,6 +132,25 @@ internal fun MainActivity.browseInternal(directory: java.io.File) {
         if (pin.lockEnabled) button("Lock now") { unlocked = false; unlock() }
         button("USB OTG, SD cards & providers") { showVolumes() }
         if (currentFolder != null) button("Browse approved folder") { render() }
+        button("Compare file contents here") {
+            val current = listingGeneration
+            listingExecutor.execute {
+                try {
+                    val matches = contentMatches(requireNotNull(folder.listFiles()).toList())
+                    val bytes = matches.sumOf { it.first().length() * (it.size - 1) }
+                    runOnUiThread {
+                        if (current != listingGeneration || isDestroyed) return@runOnUiThread
+                        layout("Matching files")
+                        note("Reclaimable: ${formatSize(bytes)}")
+                        button("Back") { browseInternal(folder) }
+                        matches.forEachIndexed { index, files ->
+                            note("Group ${index+1}")
+                            files.forEach { f -> button("Trash · ${f.name}") { confirmTrash(local=f) } }
+                        }
+                    }
+                } catch (_: Exception) { runOnUiThread { toast("Comparison stopped") } }
+            }
+        }
         button("Search in this folder") { textDialog("Filter names (current folder)", query) { query = it; browseInternal(folder) } }
         if (query.isNotBlank()) button("Clear search: $query") { query = ""; browseInternal(folder) }
         button(if (sortBySize) "Sort: size ↓" else "Sort: name A–Z") { sortBySize = !sortBySize; browseInternal(folder) }

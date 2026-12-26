@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Modal, Button } from "@/components/ui";
-import { findDuplicateGroups } from "@/lib/files/duplicates";
+import { contentGroups,type DuplicateGroup } from "@/lib/files/duplicates";
 import { formatBytes } from "@/lib/files/format";
 import { useFiles } from "@/lib/files/store";
 import { TRASH_ID } from "@/lib/files/types";
@@ -27,23 +27,26 @@ export function DuplicatesDialog() {
     return () => window.removeEventListener(DUPLICATES_EVENT, onOpen);
   }, []);
 
-  const groups = useMemo(
-    () => (open ? findDuplicateGroups(Object.values(nodes)) : []),
-    [nodes, open],
-  );
+  const [groups,setGroups]=useState<DuplicateGroup[]>([]);
+  const [status,setStatus]=useState("");
+  useEffect(()=>{
+    if(!open)return;
+    let live=true;setStatus("Comparing file contents…");setGroups([]);
+    contentGroups(nodes,useFiles.getState().getBlob).then(result=>{if(live){setGroups(result);setStatus("")}}).catch(()=>{if(live)setStatus("Comparison failed. Check storage access.")});
+    return ()=>{live=false};
+  },[nodes,open]);
 
   return (
     <Modal open={open} onClose={() => setOpen(false)} title="Duplicate files" wide>
       <p className="text-sm text-muted">
-        Files that share a name and size. This compares the library on this device, not file bytes,
-        and skips Trash.
+        SHA-256 matches in the local library, excluding Trash. Reclaimable space {formatBytes(groups.reduce((sum,g)=>sum+g.size*(g.ids.length-1),0))}.
       </p>
-      {groups.length === 0 ? (
+      {status || (groups.length === 0 ? (
         <p className="mt-4 text-sm text-foreground">No duplicates in the library.</p>
       ) : (
         <ul className="mt-4 max-h-[50dvh] space-y-3 overflow-auto">
           {groups.map((group) => (
-            <li key={`${group.size}:${group.name}`} className="rounded-md bg-elevated px-3 py-2.5">
+            <li key={group.ids[0]} className="rounded-md bg-elevated px-3 py-2.5">
               <div className="flex items-baseline justify-between gap-3">
                 <p className="min-w-0 truncate text-sm">{group.name}</p>
                 <p className="shrink-0 text-xs text-subtle tabular-nums">
@@ -64,8 +67,9 @@ export function DuplicatesDialog() {
                           setOpen(false);
                         }}
                       >
-                        Show in {folder?.name ?? "library"}
+                        {node.name} in {folder?.name ?? "library"}
                       </Button>
+                      <Button size="sm" variant="secondary" onClick={()=>{if(confirm("Move "+node.name+" to Trash?"))void useFiles.getState().remove([id])}}>Trash</Button>
                     </li>
                   );
                 })}
@@ -73,7 +77,7 @@ export function DuplicatesDialog() {
             </li>
           ))}
         </ul>
-      )}
+      ))}
     </Modal>
   );
 }

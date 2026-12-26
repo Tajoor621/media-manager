@@ -35,3 +35,34 @@ export function findDuplicateGroups(nodes: readonly FileNode[]): DuplicateGroup[
       return waste || a.name.localeCompare(b.name);
     });
 }
+
+export async function contentGroups(nodes:Record<string,FileNode>, read:(id:string)=>Promise<Blob|null>){
+ const buckets=new Map<string,FileNode[]>();
+ function add(map:typeof buckets,key:string,n:FileNode){
+ const list=map.get(key)??[];list.push(n);map.set(key,list);
+ }
+ for(const n of Object.values(nodes)){
+ if(n.kind!=="file"||n.id.startsWith("device:"))continue;
+ let p=n;const seen=new Set<string>();
+ while(nodes[p.parentId]&&!seen.has(p.id)&&p.parentId!==TRASH_ID){seen.add(p.id);p=nodes[p.parentId]}
+ if(p.parentId!==TRASH_ID)add(buckets,String(n.size),n);
+ }
+ let groups=[...buckets.values()];
+ for(const partial of [true,false]){
+ const next:FileNode[][]=[];
+ for(const group of groups){
+ if(group.length<2)continue;
+ const matches=new Map<string,FileNode[]>();
+ for(const n of group){
+ const b=await read(n.id);
+ if(!b||b.size!==n.size)continue;
+ const sample=partial?new Blob([b.slice(0,65536),b.slice(-65536)]):b;
+ const digest=await crypto.subtle.digest("SHA-256",await sample.arrayBuffer());
+ add(matches,String(new Uint8Array(digest)),n);
+ }
+ next.push(...[...matches.values()].filter(g=>g.length>1));
+ }
+ groups=next;
+ }
+ return groups.map(g=>({name:g[0].name,size:g[0].size,ids:g.map(n=>n.id)}));
+}

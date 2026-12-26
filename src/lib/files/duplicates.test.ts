@@ -37,3 +37,11 @@ test("returns no groups when every file is unique", () => {
   ]);
   assert.deepEqual(groups, []);
 });
+
+test("same size and equal edges still require a full match",async()=>{
+ const {contentGroups}=await import("./duplicates.ts");
+ const edge="a".repeat(65536);
+ const nodes=Object.fromEntries(["a","b","c"].map(id=>[id,node({id,name:id,size:131073,kind:"file",parentId:"root"})]));
+ const groups=await contentGroups(nodes,async id=>new Blob([edge,id==="b"?"y":"x",edge]));
+ assert.deepEqual(groups.map(g=>g.ids),[["a","c"]]);
+});
