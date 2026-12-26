@@ -41,6 +41,7 @@ internal fun MainActivity.manageInternal(file: java.io.File, parent: java.io.Fil
                     val action: (String) -> Unit = { name ->
                         val dest = java.io.File(parent, name)
                         fileJob {
+                            checkpoint()
                             val ok = FileSafety.isSafeLeafName(name) && !dest.exists() && file.renameTo(dest)
                             runOnUiThread { if (ok) browseInternal(parent) else error("Rename denied or name already exists") }
                         }

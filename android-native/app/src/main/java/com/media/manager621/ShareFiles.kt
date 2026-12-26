@@ -8,8 +8,10 @@ import java.io.File
 
 internal fun MainActivity.sendFiles(files:List<File>, install:Boolean=false) {
     val streams=ArrayList<Uri>()
+    val pending=cacheDir.resolve("shared")
     changeFile({
         require(files.isNotEmpty())
+        pending.listFiles()?.filter {it.lastModified()<System.currentTimeMillis()-86400000L}?.forEach { checkpoint(); it.deleteRecursively() }
         val dir=cacheDir.resolve("shared/${java.util.UUID.randomUUID()}")
         check(dir.mkdirs())
         try {

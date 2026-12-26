@@ -57,6 +57,8 @@ class FileJobs : Service() {
                 work()
             } catch (_: java.io.InterruptedIOException) {
                 mainExecutorCompat { android.widget.Toast.makeText(this,"Cancelled",android.widget.Toast.LENGTH_SHORT).show() }
+            } catch (failure: Exception) {
+                mainExecutorCompat { android.widget.Toast.makeText(this,failure.message ?: "Operation failed",android.widget.Toast.LENGTH_LONG).show() }
             } finally {
                 cancelled.remove(id)
                 progress.remove()
