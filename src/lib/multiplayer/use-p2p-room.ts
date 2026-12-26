@@ -25,6 +25,7 @@ function defaultRoom(): string {
 
 export function useP2PRoom(options: UseP2PRoomOptions = {}): P2PRoomHandle {
   const [selfId] = useState(() => `p-${Math.random().toString(36).slice(2, 10)}`);
+  const [assignedId,setAssignedId]=useState("");
   const [room] = useState(() => options.room ?? defaultRoom());
   const [name] = useState(() => options.name ?? selfId);
   const [peers, setPeers] = useState<PeerInfo[]>([]);
@@ -43,7 +44,7 @@ export function useP2PRoom(options: UseP2PRoomOptions = {}): P2PRoomHandle {
       onMessage: (from, data, channel) => {
         for (const fn of listeners.current) fn(from, data, channel);
       },
-      onConnected: () => setJoined(true),
+      onConnected: id => {setAssignedId(id);setJoined(true)},
     });
     roomRef.current = p2p;
     void p2p.join();
@@ -68,5 +69,5 @@ export function useP2PRoom(options: UseP2PRoomOptions = {}): P2PRoomHandle {
     [],
   );
 
-  return { selfId, room, peers, joined, broadcast, send, onMessage };
+  return { selfId: assignedId, room, peers, joined, broadcast, send, onMessage };
 }

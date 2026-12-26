@@ -52,7 +52,7 @@ export interface P2PRoomOptions {
   /** Fires for both the unreliable "state" and reliable "reliable" channels. */
   onMessage?: (from: string, data: unknown, channel: "state" | "reliable") => void;
   /** Fires once, on the first successful signaling poll (registration). */
-  onConnected?: () => void;
+  onConnected?: (id:string) => void;
 }
 
 interface PeerSlot {
@@ -214,14 +214,14 @@ export class P2PRoom {
     const res = await fetch(`/api/rtc?${params}`, {
       headers: { authorization: "Bearer " + this.token },
     });
-    if (res.status === 401) this.token = "";
+    if (res.status === 401) { this.token = ""; this.everPolled=false; }
     if (this.closed) return;
     if (!res.ok) throw new Error(`signaling poll failed: ${res.status}`);
     const body = (await res.json()) as RtcPollResponse;
     if (this.closed) return;
     if (!this.everPolled) {
       this.everPolled = true;
-      this.opts.onConnected?.();
+      this.opts.onConnected?.(this.opts.selfId);
     }
     this.reconcileRoster(body.peers);
     const roster = new Set(body.peers.map((p) => p.id));

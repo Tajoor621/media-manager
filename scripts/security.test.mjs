@@ -64,3 +64,11 @@ test("static policy hashes script bodies and rejects broad origins",async()=>{
  assert.doesNotMatch(html,/script-src [^;]*unsafe-inline/);
  assert.throws(()=>securePage("", "https://*.example.org"));
 });
+
+test("signaling ciphertext binds both identities and signal type",async()=>{
+ const {roomKeys,seal,unseal}=await import("../src/lib/multiplayer/sealed.ts");
+ const {key}=await roomKeys("mm"+"a".repeat(32));
+ const value=await seal(key,"alice:bob:offer",{hello:123});
+ assert.deepEqual(await unseal(key,"alice:bob:offer",value),{hello:123});
+ await assert.rejects(unseal(key,"bob:alice:offer",value));
+});
