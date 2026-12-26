@@ -1,5 +1,6 @@
 package com.media.manager621
 
+import com.media.manager621.core.files.AtomicFiles
 import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
@@ -58,7 +59,7 @@ internal fun MainActivity.manageInternal(file: java.io.File, parent: java.io.Fil
                         try {
                             val dest = java.io.File(parent, name)
                             require(FileSafety.isSafeLeafName(name) && !dest.exists())
-                            file.inputStream().use { input -> dest.outputStream().use { input.copyTo(it) } }
+                            AtomicFiles.copy(file,dest)
                             browseInternal(parent)
                         } catch (e: Exception) { error("Copy failed: ${e.message}") }
                     }
@@ -116,32 +117,11 @@ internal fun MainActivity.pasteInto(destination: java.io.File) {
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Continue") { _, _ ->
                 try {
-                    if (cutClipboard && source.renameTo(target)) {
-                        clipboard = null
-                        browseInternal(destination)
-                    } else {
-                        copyNative(source, target)
-                        if (cutClipboard) {
-                            if (!source.deleteRecursively()) error("Copied, but original could not be removed. Remove it manually after checking the copy.")
-                            else clipboard = null
-                        }
-                        browseInternal(destination)
-                    }
+                    AtomicFiles.copy(source,target,cutClipboard)
+                    if (cutClipboard) clipboard = null
+                    browseInternal(destination)
                 } catch (e: Exception) { error("Copy/move failed: ${e.message}") }
             }.show()
-    }
-
-
-internal fun MainActivity.copyNative(source: java.io.File, target: java.io.File) {
-        if (source.isDirectory) {
-            require(target.mkdir()) { "Cannot create destination directory" }
-            for (child in source.listFiles() ?: throw java.io.IOException("Cannot list source directory")) {
-                copyNative(child, java.io.File(target, child.name))
-            }
-        } else {
-            require(!target.exists()) { "Destination already exists" }
-            source.inputStream().use { input -> target.outputStream().use { input.copyTo(it) } }
-        }
     }
 
 
@@ -242,11 +222,10 @@ internal fun MainActivity.transferSafFile(
         .setPositiveButton("Transfer") { _, _ ->
             toast("Transferring file in background…")
             listingExecutor.execute {
-                var target: DocumentFile? = null
+
                 try {
                     val repository = SafFileRepository(contentResolver)
-                    target = repository.createFile(destination, source.type ?: "application/octet-stream", name)
-                    repository.copyFile(source.uri, target.uri)
+                    repository.copyFile(source.uri,destination,name,source.type ?: "application/octet-stream")
                     val removed = !move || repository.delete(source)
                     runOnUiThread {
                         if (!isFinishing && !isDestroyed) {
@@ -255,7 +234,7 @@ internal fun MainActivity.transferSafFile(
                         }
                     }
                 } catch (failure: Exception) {
-                    target?.delete()
+
                     Log.e("MM621", "SAF transfer failed", failure)
                     runOnUiThread {
                         if (!isFinishing && !isDestroyed) error("Transfer failed: ${failure.message}")
@@ -293,14 +272,13 @@ internal fun MainActivity.manage(file: DocumentFile) {
                         if (!FileSafety.isSafeLeafName(newName)) { error("Invalid file name"); return@textDialog }
                         toast("Copying file…")
                         listingExecutor.execute {
-                            var created: DocumentFile? = null
+
                             try {
                                 val repo = SafFileRepository(contentResolver)
-                                created = repo.createFile(folder, file.type ?: "application/octet-stream", newName)
-                                repo.copyFile(file.uri, created.uri)
+                                repo.copyFile(file.uri,folder,newName,file.type ?: "application/octet-stream")
                                 runOnUiThread { if (!isFinishing && !isDestroyed) { toast("Copy complete"); render() } }
                             } catch (e: Exception) {
-                                created?.delete()
+
                                 Log.e("MM621", "SAF copy failed", e)
                                 runOnUiThread { if (!isFinishing && !isDestroyed) error("Copy failed: ${e.message}") }
                             }
@@ -406,10 +384,10 @@ internal fun MainActivity.openFile(uri: Uri, name: String, mime: String, length:
                             .setNegativeButton("Cancel", null)
                             .setPositiveButton("Overwrite") { _, _ ->
                                 try {
-                                    contentResolver.openOutputStream(uri, "wt").use {
-                                        requireNotNull(it) { "No write permission" }
-                                        it.write(editor.text.toString().toByteArray(Charsets.UTF_8))
-                                    }
+                                    require(uri.scheme == "file") { "Provider cannot guarantee atomic replacement. Edit a local copy instead." }
+                                    val target = java.io.File(requireNotNull(uri.path))
+                                    require(hasAllFilesAccess() && containingVolume(target,storageLocations().mapNotNull { it.directory }) != null)
+                                    AtomicFiles.save(target) { it.write(editor.text.toString().toByteArray()) }
                                     toast("Saved")
                                 } catch (e: Exception) { error("Save failed: ${e.message}") }
                             }.show()

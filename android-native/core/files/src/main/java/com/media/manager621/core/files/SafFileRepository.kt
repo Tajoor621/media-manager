@@ -34,9 +34,20 @@ class SafFileRepository(private val resolver: ContentResolver) {
 
     fun delete(file: DocumentFile): Boolean = file.delete()
 
-    fun copyFile(source: Uri, target: Uri): Long {
-        val input = requireNotNull(resolver.openInputStream(source)) { "Source unreadable" }
-        val output = requireNotNull(resolver.openOutputStream(target, "w")) { "Target unwritable" }
-        return input.use { from -> output.use { to -> from.copyTo(to).toLong() } }
+    fun copyFile(source: Uri, parent: DocumentFile, name: String, mime: String) {
+        FileSafety.requireSafeLeafName(name)
+        require(parent.findFile(name) == null)
+        val temp = createFile(parent,mime,"transfer-" + java.util.UUID.randomUUID())
+        try {
+            requireNotNull(resolver.openInputStream(source)).use { input ->
+                requireNotNull(resolver.openOutputStream(temp.uri)).use { output ->
+                    input.copyTo(output)
+                    output.flush()
+                }
+            }
+            fun digest(uri: Uri) = AtomicFiles.digest(requireNotNull(resolver.openInputStream(uri)))
+            require(digest(source) == digest(temp.uri)) { "Verification failed" }
+            check(parent.findFile(name) == null && temp.renameTo(name)) { "Provider cannot commit this transfer" }
+        } catch (e: Exception) { temp.delete(); throw e }
     }
 }
