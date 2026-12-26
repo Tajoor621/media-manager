@@ -33,6 +33,16 @@ jobs:
       - name: Compile native Android debug APK
         working-directory: android-native
         run: gradle :core:files:testDebugUnitTest :app:testStandardDebugUnitTest :app:assembleStandardDebug :app:assembleFossDebug :app:assemblePlayDebug :app:assembleSystemDebug :app:assembleCoreDebug :app:assembleFullDebug --stacktrace
+      - name: Report JVM test counts
+        working-directory: android-native
+        run: |
+          python3 - <<'PY'
+          import pathlib,xml.etree.ElementTree as ET
+          for module in ["app","core/files"]:
+              suites = [ET.parse(f).getroot() for f in pathlib.Path(module,"build/test-results").rglob("TEST-*.xml")]
+              assert suites, module
+              print(module,{key:sum(int(s.get(key,0)) for s in suites) for key in ("tests","skipped","errors","failures")})
+          PY
       - name: Check core and full merged permissions
         run: |
           set -eo pipefail
