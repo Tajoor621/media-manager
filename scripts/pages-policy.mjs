@@ -9,7 +9,7 @@ export function securePage(html, companions = "") {
   });
   const hashes = new Set();
   for(const match of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) {
-    if(match[1]) hashes.add("'sha256-"+createHash("sha256").update(match[1].replace(/\r\n?/g,"\n")).digest("base64")+"'");
+    if(match[1]) hashes.add("'sha256-"+createHash("sha256").update(match[1].replaceAll("\0","\uFFFD").replace(/\r\n?/g,"\n")).digest("base64")+"'");
   }
   const policy = [
     "default-src 'self'", "base-uri 'self'", "object-src 'none'",
