@@ -1130,7 +1130,11 @@ function SqliteView({ blob }: { blob: Blob }) {
   const [table, setTable] = useState("");
   const [cols, setCols] = useState<string[]>([]);
   const [rows, setRows] = useState<unknown[][]>([]);
-  const [sql, setSql] = useState("SELECT name FROM sqlite_master WHERE type='table';");
+  const [page,setPage]=useState(0);
+  const [schema,setSchema]=useState<Record<string,string>>({});
+  function pageQuery(t:string,p:number){
+    return 'SELECT * FROM "' + t.replaceAll('"','""') + '" LIMIT 51 OFFSET '+p*50;
+  }
   const [err, setErr] = useState<string | null>(null);
   const dbRef = useRef<{ exec: (s: string) => { columns: string[]; values: unknown[][] }[] } | null>(null);
 
@@ -1145,12 +1149,14 @@ function SqliteView({ blob }: { blob: Blob }) {
         const db = new SQL.Database(data);
         if (!alive) return;
         dbRef.current = db;
-        const res = db.exec("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name;");
+        db.exec("PRAGMA query_only=ON");
+        const res = db.exec("SELECT name,sql FROM sqlite_master WHERE type='table' ORDER BY name;");
         const names = (res[0]?.values ?? []).map((v: (string | number | null | Uint8Array)[]) => String(v[0]));
+        setSchema(Object.fromEntries((res[0]?.values??[]).map(r=>[String(r[0]),String(r[1])])));
         setTables(names);
         if (names[0]) {
           setTable(names[0]);
-          runOn(db, `SELECT * FROM "${names[0]}" LIMIT 200;`);
+          setPage(0);runOn(db,pageQuery(names[0],0));
         }
       } catch (e) {
         if (alive) setErr(e instanceof Error ? e.message : "Could not open SQLite file");
@@ -1183,7 +1189,7 @@ function SqliteView({ blob }: { blob: Blob }) {
             type="button"
             onClick={() => {
               setTable(t);
-              if (dbRef.current) runOn(dbRef.current, `SELECT * FROM "${t}" LIMIT 200;`);
+              setPage(0);if (dbRef.current) runOn(dbRef.current,pageQuery(t,0));
             }}
             className={cn(
               "h-8 rounded-md px-3 text-xs",
@@ -1194,16 +1200,12 @@ function SqliteView({ blob }: { blob: Blob }) {
           </button>
         ))}
       </div>
-      <form
-        className="flex gap-2 border-b border-border p-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (dbRef.current) runOn(dbRef.current, sql);
-        }}
-      >
-        <Input value={sql} onChange={(e) => setSql(e.target.value)} className="font-mono text-xs" />
-        <Button size="sm">Run</Button>
-      </form>
+      <code className="max-h-24 overflow-auto p-2 text-xs">{schema[table]}</code>
+      <div className="flex gap-2 p-2">
+        {[-1,1].map(d=><Button key={d} disabled={d<0?page===0:rows.length<=50} onClick={()=>{
+          if(dbRef.current){setPage(page+d);runOn(dbRef.current,pageQuery(table,page+d))}
+        }}>{d<0?"Previous":"Next"}</Button>)} Page {page+1}
+      </div>
       {err && <p className="px-3 py-2 text-xs text-danger">{err}</p>}
       <div className="min-h-0 flex-1 overflow-auto">
         <table className="w-full text-left text-sm">
@@ -1217,7 +1219,7 @@ function SqliteView({ blob }: { blob: Blob }) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((r, i) => (
+            {rows.slice(0,50).map((r, i) => (
               <tr key={i} className="odd:bg-elevated/50">
                 {r.map((c, j) => (
                   <td key={j} className="px-3 py-1.5 font-mono text-xs">
