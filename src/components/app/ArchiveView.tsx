@@ -1,3 +1,4 @@
+import {checkArchive} from "@/lib/files/archive-limits";
 import { useEffect, useState } from "react";
 import { proxy, wrap } from "comlink";
 import { Button } from "@/components/ui";
@@ -25,6 +26,7 @@ async function list(worker: Worker, blob: Blob): Promise<Entry[]> {
     decoder.open(blob, proxy(resolve)).catch(reject);
   });
   const entries = await decoder.listFiles();
+  checkArchive(entries.map(e=>({size:e.type==="FILE"?Number(e.size):0})),blob.size,true);
   return entries
     .filter((e) => e.type === "FILE")
     .map((e) => ({
@@ -46,22 +48,13 @@ export function ArchiveView({
   const [entries, setEntries] = useState<Entry[]>();
   const [prefix, setPrefix] = useState("");
   const [error, setError] = useState("");
+  const [override,setOverride]=useState<Blob>();
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     let live = true;
     let worker: Worker | undefined;
     async function load() {
-      if (/\.(zip|apk)$/i.test(name)) {
-        const JSZip = (await import("jszip")).default;
-        const zip = await JSZip.loadAsync(blob);
-        return Object.values(zip.files)
-          .filter((f) => !f.dir)
-          .map((f) => ({
-            path: f.name,
-            size: (f as { _data?: { uncompressedSize: number } })._data?.uncompressedSize ?? 0,
-            read: () => f.async("arraybuffer"),
-          }));
-      }
+      if(blob.size>256*1024*1024) throw Error("Compressed file exceeds 256 MiB.");
       worker = new Worker(import.meta.env.BASE_URL + "archive-codec/worker-bundle.js", {
         type: "module",
       });
@@ -76,6 +69,7 @@ export function ArchiveView({
     load()
       .then((files) => {
         if (!live) return;
+        checkArchive(files,blob.size,override===blob);
         const safe = files.map((f) => ({
           ...f,
           path: f.path.replace(/\\/g, "/").replace(/^(\.\/)+/, ""),
@@ -93,12 +87,12 @@ export function ArchiveView({
       live = false;
       worker?.terminate();
     };
-  }, [blob, name]);
+  }, [blob, name,override]);
   async function extract(files: Entry[]) {
     setBusy(true);
     setError("");
     try {
-      const batch: File[] = [];
+
       let remaining = 256 * 1024 * 1024;
       for (const entry of files) {
         if (entry.size > remaining) throw Error("Select fewer files. Extraction limit is 256 MiB.");
@@ -110,9 +104,9 @@ export function ArchiveView({
           type: mimeFromName(entry.path),
         });
         Object.defineProperty(file, "webkitRelativePath", { value: entry.path });
-        batch.push(file);
+        await useFiles.getState().ingestFiles([file],parentId);
       }
-      await useFiles.getState().ingestFiles(batch, parentId);
+
     } catch (e) {
       setError(String(e));
     } finally {
@@ -130,6 +124,7 @@ export function ArchiveView({
   return (
     <div className="h-full overflow-auto p-4 text-sm">
       {error && <p role="alert">{error}</p>}
+      {error.includes("100:1")&&<Button onClick={()=>setOverride(blob)}>Allow high ratio for this archive</Button>}
       {!entries && !error && "Reading archive…"}
       {entries && (
         <>

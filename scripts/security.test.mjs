@@ -48,3 +48,11 @@ test("Android volume discovery uses platform inventory",async()=>{
  assert.match(src,/manager\?\.storageVolumes/);
  assert.doesNotMatch(src,/\/storage\/|\/mnt\//);
 });
+test("archive bomb and independent limits",async()=>{
+ const {checkArchive}=await import("../src/lib/files/archive-limits.ts");
+ const bomb=[{size:1000000}];
+ assert.throws(()=>checkArchive(bomb,500),/100:1/);
+ checkArchive(bomb,500,true);
+ assert.throws(()=>checkArchive([{size:300000000}],500,true),/256/);
+ assert.throws(()=>checkArchive(Array(10001).fill({size:1}),9999),/10,000/);
+});
