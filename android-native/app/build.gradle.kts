@@ -45,6 +45,7 @@ android {
     kotlinOptions { jvmTarget = "17" }
 }
 dependencies {
+    listOf("full","play").forEach { add(it+"Implementation","com.hierynomus:sshj:0.50.0") }
     listOf("full","play").forEach { add(it+"Implementation","com.hierynomus:smbj:0.15.0") }
     listOf("full","play").forEach { add(it+"Implementation","commons-net:commons-net:3.13.0") }
     androidTestImplementation("androidx.test:runner:1.6.2")

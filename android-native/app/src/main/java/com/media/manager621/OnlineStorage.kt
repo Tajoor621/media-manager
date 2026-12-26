@@ -4,3 +4,9 @@ internal fun endpointHost(host:String):Boolean =
     host.length in 1..253 && host.matches(Regex("[a-zA-Z0-9][a-zA-Z0-9.-]*")) && !host.contains("..")
 internal fun remoteLeaf(value:String):Boolean =
     value.isNotBlank() && value != "." && value != ".." && value.none { it == '/' || it == '\\' || it.code < 32 }
+internal enum class Trust { ASK, MATCH, CHANGED }
+internal fun hostTrust(saved:String?,received:String) = when {
+    saved==null -> Trust.ASK
+    saved==received -> Trust.MATCH
+    else -> Trust.CHANGED
+}

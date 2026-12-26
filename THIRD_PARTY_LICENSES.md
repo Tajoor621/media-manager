@@ -9,3 +9,4 @@
 - [SMBJ 0.15.0](https://github.com/hierynomus/smbj) and [ASN One 0.6.0/0.8.0](https://github.com/hierynomus/asn-one) — Apache License 2.0.
 - [Bouncy Castle bcprov-jdk18on 1.85.2](https://github.com/bcgit/bc-java) — [Bouncy Castle Licence](https://www.bouncycastle.org/licence.html).
 - [MBassador 1.3.2](https://github.com/bennidi/mbassador) and [SLF4J API 2.0.18](https://github.com/qos-ch/slf4j) — MIT.
+- [SSHJ 0.50.0](https://github.com/hierynomus/sshj) — Apache License 2.0. SLF4J and ASN One licenses above.

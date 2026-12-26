@@ -15,7 +15,7 @@ import org.json.JSONArray
 
 internal data class Remote(val protocol:String,val host:String,val port:Int,val user:String,val password:String,val path:String)
 internal data class RemoteRow(val name:String,val directory:Boolean,val size:Long)
-private val protocols = arrayOf("FTPS","FTP","SMB")
+private val protocols = arrayOf("FTPS","FTP","SMB","SFTP","SFTP key")
 private object Credentials {
     private const val alias = "mm-remote-accounts"
     @Synchronized private fun key(): SecretKey {
@@ -69,17 +69,21 @@ internal class RemoteScreen : OnlineStorage {
             val port=field("Port (optional)")
             val user=field("Username")
             val password=field("Password").apply { inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD }
+            val privateKey=field("For key mode only: paste unencrypted PEM").apply {
+                inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                isSingleLine=false
+            }
             val path=field("Starting folder (SMB requires share name)")
             AlertDialog.Builder(this).setTitle("Save connection").setView(ScrollView(this).apply {addView(fields)})
                 .setNegativeButton("Cancel",null).setPositiveButton("Save") { _,_ ->
                     val protocol=type.selectedItem.toString()
-                    val number=port.text.toString().ifBlank { if(protocol=="SMB") "445" else "21" }.toIntOrNull()
+                    val number=port.text.toString().ifBlank { if(protocol=="SMB") "445" else if(protocol.startsWith("SFTP")) "22" else "21" }.toIntOrNull()
                     val address=host.text.toString().trim()
                     val login=user.text.toString()
-                    val secret=password.text.toString()
+                    val secret=if(protocol.endsWith("key"))privateKey.text.toString() else password.text.toString()
                     val base=path.text.toString().trim('/').let { if(it.isBlank()) "" else "/$it" }
                     if(!endpointHost(address)||number==null||number !in 1..65535||
-                        listOf(login,secret,base).any { v -> v.any { it.code < 32 } }||
+                        listOf(login,if(protocol.endsWith("key"))"" else secret,base).any { v -> v.any { it.code < 32 } }||
                         base.split('/').any {it==".."} ) error("Invalid connection details")
                     else readForScreen({Credentials.encode(Remote(protocol,address,number,login,secret,base))}) {
                         store.edit().putString(java.util.UUID.randomUUID().toString(),it).apply()
@@ -96,13 +100,17 @@ internal class RemoteScreen : OnlineStorage {
         button("Connections") {show(activity)}
         if(path!=remote.path)button("Parent") {browse(activity,remote,path.substringBeforeLast('/'))}
         note("Read-only directory listing")
-        readForScreen({list(remote,path)}) { files ->
+        fun display(files:List<RemoteRow>) {
             note("${files.size} entries")
             lazyFiles(content,files.filter {remoteLeaf(it.name)}) { f ->
                 text=if(f.directory)"▸ "+f.name else f.name+" · "+formatSize(f.size)
                 setOnClickListener { if(f.directory)browse(activity,remote,path+"/"+f.name) }
             }
         }
+        if(remote.protocol.startsWith("SFTP")) withSsh(remote,{ ssh ->
+            ssh.newSFTPClient().use { sftp -> sftp.ls(path.ifEmpty { "/" }).map { RemoteRow(it.name,it.isDirectory,it.attributes.size) } }
+        },::display)
+        else readForScreen({list(remote,path)},::display)
     }
 
     private fun list(remote:Remote,path:String):List<RemoteRow> {
