@@ -32,7 +32,8 @@ internal fun MainActivity.showVault() {
         note("Vault entries are AES-256-GCM encrypted private copies. Originals remain on device. Hide/unhide is NOT encryption.")
         button("← Back to file manager") { openHome() }
         button("Import file into encrypted Vault") { vaultPicker.launch(arrayOf("*/*")) }
-        for (name in vault.list()) {
+        readForScreen({ vault.list() }) { names ->
+        for (name in names) {
             button("🔒 ${name.removeSuffix(".vault")}") {
                 AlertDialog.Builder(this).setTitle("Private encrypted file")
                     .setItems(arrayOf("Show text preview (small UTF-8 files)", "Delete encrypted copy")) { _, which ->
@@ -48,11 +49,12 @@ internal fun MainActivity.showVault() {
                             AlertDialog.Builder(this).setTitle("Delete encrypted copy?")
                                 .setNegativeButton("Cancel", null)
                                 .setPositiveButton("Delete") { _, _ ->
-                                    if (vault.delete(name)) showVault() else error("Delete failed")
+                                    changeFile({check(vault.delete(name))}) { showVault() }
                                 }.show()
                         }
                     }.show()
             }
+        }
         }
     }
 internal fun MainActivity.importAuthenticated(uri: Uri) {

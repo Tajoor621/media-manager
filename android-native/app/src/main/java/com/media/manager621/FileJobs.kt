@@ -68,3 +68,25 @@ class FileJobs : Service() {
     private fun mainExecutorCompat(block: () -> Unit) { android.os.Handler(mainLooper).post { block() } }
     override fun onDestroy() { worker.shutdownNow(); super.onDestroy() }
 }
+
+internal fun <T> MainActivity.readForScreen(read: () -> T, deliver: (T) -> Unit) {
+    val generation = listingGeneration
+    listingExecutor.execute {
+        val result = runCatching(read)
+        runOnUiThread {
+            if (!isDestroyed && !isFinishing && unlocked && listingGeneration == generation)
+                result.fold(deliver) { error(it.message ?: "Storage unavailable") }
+        }
+    }
+}
+
+internal fun MainActivity.changeFile(change: () -> Unit, refresh: () -> Unit) {
+    val generation = listingGeneration
+    fileJob {
+        val result = runCatching(change)
+        runOnUiThread {
+            if (!isDestroyed && !isFinishing && unlocked && listingGeneration == generation)
+                result.fold({ refresh() }) { error(it.message ?: "File operation failed") }
+        }
+    }
+}

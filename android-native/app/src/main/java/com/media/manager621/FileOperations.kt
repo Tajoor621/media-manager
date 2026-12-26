@@ -90,13 +90,15 @@ internal fun nativeDetailsMessage(
 ).joinToString("\n")
 
 internal fun MainActivity.showNativeDetails(file: java.io.File) {
+        readForScreen({
         val kind = if (file.isDirectory) "Directory" else "File"
         val readable = file.canRead()
         val writable = file.canWrite()
         val modified = java.text.DateFormat.getDateTimeInstance().format(java.util.Date(file.lastModified()))
-        AlertDialog.Builder(this).setTitle(file.name)
-            .setMessage(nativeDetailsMessage(kind, file.absolutePath, formatSize(file.length()), modified, readable, writable))
-            .setPositiveButton("OK", null).show()
+        nativeDetailsMessage(kind, file.absolutePath, formatSize(file.length()), modified, readable, writable)
+        }) { message ->
+            AlertDialog.Builder(this).setTitle(file.name).setMessage(message).setPositiveButton("OK", null).show()
+        }
     }
 
 
@@ -225,10 +227,11 @@ internal fun MainActivity.extractZip(file: java.io.File, parent: java.io.File) {
 internal fun MainActivity.transferSafFile(
     source: DocumentFile, destination: DocumentFile, move: Boolean
 ) {
-    if (source.isDirectory && move) { error("Provider folders support copy only. Keep the original until the copy is checked."); return }
-    val name = source.name ?: run { error("File has no name"); return }
-    if (!FileSafety.isSafeLeafName(name)) { error("Unsupported file name"); return }
-    if (!destination.canWrite()) { error("Destination is read-only"); return }
+    readForScreen({
+        require(!source.isDirectory || !move) { "Provider folders support copy only." }
+        require(destination.canWrite()) { "Destination is read-only" }
+        requireNotNull(source.name).also { FileSafety.requireSafeLeafName(it) }
+    }) { name ->
     AlertDialog.Builder(this)
         .setTitle(if (move) "Move file?" else "Copy file?")
         .setMessage("Transfer \"$name\" to the selected folder? Existing files will never be overwritten.")
@@ -258,6 +261,7 @@ internal fun MainActivity.transferSafFile(
                 }
             }
         }.show()
+    }
 }
 
 internal fun MainActivity.manage(file: DocumentFile) {
@@ -329,7 +333,9 @@ internal fun MainActivity.textDialog(title: String, initial: String = "", onSave
 
 internal fun MainActivity.openFile(file: DocumentFile) {
         previewBack = { render() }
-        openFile(file.uri, file.name ?: "", file.type ?: "", file.length())
+        readForScreen({ Triple(file.name ?: "",file.type ?: "",file.length()) }) { (name,mime,length) ->
+            openFile(file.uri,name,mime,length)
+        }
     }
 
 

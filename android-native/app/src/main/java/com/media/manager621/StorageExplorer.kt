@@ -45,16 +45,10 @@ internal fun MainActivity.render() {
             render()
         }
         button("Create folder here") { textDialog("New folder name") { name ->
-            try {
-                SafFileRepository(contentResolver).createDirectory(folder, name)
-                render()
-            } catch (e: Exception) { error(e.message ?: "Cannot create folder") }
+            changeFile({ SafFileRepository(contentResolver).createDirectory(folder, name) }) { render() }
         } }
         button("Create empty file here") { textDialog("New file name") { name ->
-            try {
-                SafFileRepository(contentResolver).createFile(folder, "application/octet-stream", name)
-                render()
-            } catch (e: Exception) { error(e.message ?: "Cannot create file") }
+            changeFile({ SafFileRepository(contentResolver).createFile(folder, "application/octet-stream", name) }) { render() }
         } }
         val generation = listingGeneration
         note("Loading selected folder…")
@@ -160,8 +154,7 @@ internal fun MainActivity.browseInternal(directory: java.io.File) {
 
         button("Create new folder") { textDialog("Folder name") { name ->
             val target = java.io.File(folder, name)
-            if (name.isNotBlank() && !name.contains('/') && target.mkdir()) browseInternal(folder)
-            else error("Cannot create folder")
+            changeFile({ FileSafety.requireSafeLeafName(name); check(target.mkdir()) }) { browseInternal(folder) }
         } }
         val generation = listingGeneration
         val filter = query
@@ -213,7 +206,7 @@ internal fun MainActivity.previewNativeFile(file: java.io.File) {
         val mime = android.webkit.MimeTypeMap.getSingleton()
             .getMimeTypeFromExtension(file.extension.lowercase()) ?: "application/octet-stream"
         previewBack = { browseInternal(file.parentFile ?: Environment.getExternalStorageDirectory()) }
-        openFile(uri, file.name, mime, file.length())
+        readForScreen({ file.length() }) { openFile(uri, file.name, mime, it) }
     }
 
 
