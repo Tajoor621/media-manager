@@ -187,6 +187,7 @@ internal fun MainActivity.browseInternal(directory: java.io.File) {
                 loading.text = "${children.size} items · Hold an item for actions"
                 lazyFiles(entriesView,children) { row ->
                 val item = row.file
+                thumbnail(this,row)
                 text = (if (row.directory) "📁 " else "📄 ") + item.name +
                     (if (!row.directory) " · ${formatSize(row.size)}" else "")
                 textSize = 17f
