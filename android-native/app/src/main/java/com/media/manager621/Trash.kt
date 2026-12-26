@@ -19,6 +19,7 @@ internal fun treeSummary(root: File, tick: () -> Unit): Pair<Int,Long> {
 }
 
 internal fun MainActivity.confirmTrash(local: File? = null, document: DocumentFile? = null) {
+    val days=if(local!=null)retention() else 30
     fileJob {
         try {
             var count = 0
@@ -35,15 +36,15 @@ internal fun MainActivity.confirmTrash(local: File? = null, document: DocumentFi
             } else visit(requireNotNull(document))
             runOnUiThread {
                 if (!unlocked || isDestroyed) return@runOnUiThread
-                AlertDialog.Builder(this).setTitle("Move to trash?")
-                    .setMessage("$count items · ${formatSize(bytes)}. Restore from this folder.")
+                AlertDialog.Builder(this).setTitle(if(days==0)"Delete permanently?" else "Move to trash?")
+                    .setMessage("$count items · ${formatSize(bytes)}.")
                     .setNegativeButton("Cancel",null)
-                    .setPositiveButton("Move to trash") { _,_ ->
+                    .setPositiveButton(if(days==0)"Delete permanently" else "Move to trash") { _,_ ->
                         fileJob {
                             try {
                                 checkpoint()
                                 val name = ".mm-trash-${System.currentTimeMillis()}-" + (local?.name ?: requireNotNull(document?.name))
-                                if (local != null) java.nio.file.Files.move(local.toPath(),File(local.parentFile,name).toPath())
+                                if (local != null) discard(local,days)
                                 else check(document!!.renameTo(name))
                                 runOnUiThread { if (!isDestroyed) { if (local != null) browseInternal(local.parentFile!!) else render() } }
                             } catch (_: Exception) { runOnUiThread { toast("Could not move to trash") } }

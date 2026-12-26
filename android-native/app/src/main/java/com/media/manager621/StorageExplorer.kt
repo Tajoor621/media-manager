@@ -112,6 +112,7 @@ internal fun MainActivity.browseInternal(directory: java.io.File) {
         var selecting=false
         val toggle=Button(this).apply{text="Select"}
         content.addView(toggle)
+        button("Trash · Restore and retention"){trashScreen(folder)}
         val entriesView = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val loading = TextView(this).apply {
             text = "Loading folder…"
