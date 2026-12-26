@@ -416,6 +416,7 @@ internal fun MainActivity.openFile(uri: Uri, name: String, mime: String, length:
                         setTextColor(0xffeeeeee.toInt())
                     }
                     content.addView(editor)
+                    if(uri.scheme!="file"){ editor.keyListener=null; note("Read only · Open a local copy to edit safely.") } else
                     button("Save changes to original file") {
                         AlertDialog.Builder(this).setTitle("Overwrite original?")
                             .setMessage("This will replace the contents of the selected file.")
