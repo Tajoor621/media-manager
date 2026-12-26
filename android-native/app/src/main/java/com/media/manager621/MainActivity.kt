@@ -29,6 +29,7 @@ import java.util.concurrent.Executor
  * Protected Android folders are deliberately not bypassed.
  */
 class MainActivity : FragmentActivity() {
+    internal var closeTerminal: (() -> Unit)? = null
     internal var rootSession = false
     internal lateinit var vault: Vault
     internal lateinit var pin: PinSecurity
@@ -165,6 +166,8 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun onStop() {
+        closeTerminal?.invoke()
+        closeTerminal=null
         unregisterReceiver(storageReceiver)
         super.onStop()
         backgroundAt = System.currentTimeMillis()
@@ -204,6 +207,8 @@ class MainActivity : FragmentActivity() {
     }
 
     internal fun layout(title: String, compact: Boolean = false) {
+        closeTerminal?.invoke()
+        closeTerminal=null
         storageRefresh = null
         listingGeneration++
         rootLayout = LinearLayout(this).apply {

@@ -10,3 +10,13 @@ internal fun hostTrust(saved:String?,received:String) = when {
     saved==received -> Trust.MATCH
     else -> Trust.CHANGED
 }
+internal fun terminalKey(label:String) = when(label) {
+    "Esc" -> "\u001b"
+    "Tab" -> "\t"
+    "↑" -> "\u001b[A"
+    "↓" -> "\u001b[B"
+    "→" -> "\u001b[C"
+    "←" -> "\u001b[D"
+    "Enter" -> "\r"
+    else -> label
+}

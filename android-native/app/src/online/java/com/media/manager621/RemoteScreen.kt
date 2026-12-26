@@ -52,8 +52,9 @@ internal class RemoteScreen : OnlineStorage {
             readForScreen({ Credentials.decode(value) }) { remote ->
                 button("${remote.protocol} · ${remote.host}:${remote.port}") {
                     AlertDialog.Builder(this).setTitle(remote.host)
-                        .setItems(arrayOf("Browse","Forget")) { _,i ->
+                        .setItems(if(remote.protocol.startsWith("SFTP")) arrayOf("Browse","Forget","SSH terminal") else arrayOf("Browse","Forget")) { _,i ->
                             if(i==0) browse(this,remote,remote.path)
+                            else if(i==2) terminal(remote)
                             else {store.edit().remove(id).apply();show(this)}
                         }.show()
                 }
