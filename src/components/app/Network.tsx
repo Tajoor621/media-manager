@@ -136,7 +136,18 @@ function Browser() {
         if (!key.trim()) throw Error("Enter the companion session key.");
         base = url.origin;
       }
-      await browse({ base, ref:branch.trim(), key: git ? "" : key.trim(), git }, "", signal);
+      let credential = git ? "" : key.trim();
+      if (/^pin-[0-9]{8}$/.test(credential)) {
+        if (!base.startsWith("https://")) throw Error("Phone pairing requires HTTPS.");
+        const response = await fetch(base + "/pair", {
+          method: "POST", signal, credentials: "omit", redirect: "error",
+          headers: { Authorization: "Pin " + credential.slice(4) },
+        });
+        if (!response.ok) throw Error("Pairing failed. Check the code or restart sharing.");
+        credential = (await response.json()).token;
+        setKey("");
+      }
+      await browse({ base, ref:branch.trim(), key: credential, git }, "", signal);
     });
   }
   const join = (name: string) => (path ? path + "/" + name : name);
@@ -198,7 +209,7 @@ function Browser() {
             <Input
               type="password"
               autoComplete="off"
-              placeholder="Session key"
+              placeholder="Session key or pin-12345678"
               aria-label="Session key"
               value={key}
               onChange={(e) => setKey(e.target.value)}

@@ -219,3 +219,9 @@ See the [library explorer guide](docs/EXPLORER.md) and [network companion setup]
 ## Current release scope
 
 Core uses scoped storage and excludes Internet. Full declares Internet and optional broad storage. Play declares Internet with scoped storage. See the repository files `docs/FEATURE-MATRIX.md` and `docs/PLAY-LISTING.md` for conditions and outstanding device checks. Older phase notes describe historical scope.
+
+### Phone sharing (full build, experimental)
+
+Use Folder tools on a dedicated folder on trusted private Wi-Fi. Allow notifications to see Stop. Only visible regular files directly inside the folder are offered (under 10,000 entries). Uploading is opt-in, new files only, up to 256 MiB. Stop after use. Sessions expire after ten minutes.
+
+Build Pages with the exact displayed phone origin in COMPANION_ORIGINS. From the PC, compare the HTTPS certificate SHA-256 fingerprint with the phone QR before accepting the temporary certificate. If the browser cannot establish trust, stop. In Network use the HTTPS address and enter pin- followed by the eight digits. The origin is restricted to https://tajoor621.github.io. A native client can pin the certificate and POST /pair with Authorization set to Pin followed by a space and the code, then use the returned token as a bearer credential for /list and /file?path=filename. Never share the code or token.
