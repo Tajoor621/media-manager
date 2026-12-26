@@ -53,6 +53,7 @@ class MainActivity : FragmentActivity() {
     internal var sortBySize = false
     internal var query = ""
     internal var clipboard: java.io.File? = null
+    internal var transfer:Pair<List<java.io.File>,Boolean>?=null
     internal var cutClipboard = false
     internal var previewBack: (() -> Unit)? = null
     private var pendingExternalView = true

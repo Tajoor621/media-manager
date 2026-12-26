@@ -108,6 +108,11 @@ internal fun MainActivity.browseInternal(directory: java.io.File) {
         button("Media library & storage access") { showMediaHome() }
         button("Favorites") { favorites(folder){browseInternal(it)} }
         button("Two panes · Transfer files") { openPanes(folder) }
+        if(transfer!=null)button("Paste selection"){pasteSelection(folder)}
+        val chosen=linkedSetOf<java.io.File>()
+        var selecting=false
+        val toggle=Button(this).apply{text="Select"}
+        content.addView(toggle)
         val entriesView = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val loading = TextView(this).apply {
             text = "Loading folder…"
@@ -185,21 +190,35 @@ internal fun MainActivity.browseInternal(directory: java.io.File) {
             runOnUiThread {
                 if (listingGeneration != generation || isFinishing || isDestroyed) return@runOnUiThread
                 loading.text = "${children.size} items · Hold an item for actions"
+                val actions=LinearLayout(this)
+                entriesView.addView(actions)
+                val count=Button(this)
+                fun updateSelection(){
+                    toggle.text=if(selecting)"Exit selection" else "Select"
+                    count.text="Actions · ${chosen.size}"
+                    actions.visibility=if(selecting)View.VISIBLE else View.GONE
+                    (entriesView.getChildAt(entriesView.childCount-1) as? androidx.recyclerview.widget.RecyclerView)?.adapter?.notifyDataSetChanged()
+                }
+                toggle.setOnClickListener {selecting=!selecting;chosen.clear();updateSelection()}
+                actions.addView(Button(this).apply{text="All";setOnClickListener {chosen.addAll(children.map{it.file});updateSelection()}})
+                actions.addView(count)
+                count.setOnClickListener { batch(chosen.toList(),folder) }
+                updateSelection()
                 lazyFiles(entriesView,children) { row ->
                 val item = row.file
                 thumbnail(this,row)
-                text = (if (row.directory) "📁 " else "📄 ") + item.name +
+                text = (if(item in chosen)"✓ " else "") + (if (row.directory) "📁 " else "📄 ") + item.name +
                     (if (!row.directory) " · ${formatSize(row.size)}" else "")
                 textSize = 17f
                 setTextColor(0xfff1e8d8.toInt())
                 setPadding(14, 17, 14, 17)
                 setOnClickListener {
-                    if (item.name.startsWith(".mm-trash-")) restoreTrash(item.name) { original ->
+                    if(selecting){if(!chosen.add(item))chosen.remove(item);updateSelection()} else if (item.name.startsWith(".mm-trash-")) restoreTrash(item.name) { original ->
                         java.nio.file.Files.move(item.toPath(),java.io.File(folder,original).toPath())
                         runOnUiThread { browseInternal(folder) }
                     } else if (row.directory) browseInternal(item) else previewNativeFile(item)
                 }
-                setOnLongClickListener { manageInternal(item, folder); true }
+                setOnLongClickListener { selecting=true;chosen.add(item);updateSelection();true }
                 }
             }
         }

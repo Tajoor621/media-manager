@@ -125,10 +125,10 @@ internal fun MainActivity.pasteInto(destination: java.io.File) {
     }
 
 
-internal fun MainActivity.createZip(source: java.io.File, parent: java.io.File) {
+internal fun MainActivity.createZip(source: java.io.File, parent: java.io.File, sources:List<java.io.File> = listOf(source)) {
         val destination = java.io.File(parent, "${source.name}.zip")
         AlertDialog.Builder(this).setTitle("Create ZIP?")
-            .setMessage("Compress ${source.name} in this folder. Large files may take time.")
+            .setMessage("Compress ${sources.size} items in this folder. Large files may take time.")
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Create") { _, _ ->
                 fileJob {
@@ -160,7 +160,7 @@ internal fun MainActivity.createZip(source: java.io.File, parent: java.io.File) 
                                 zip.closeEntry()
                             }
                         }
-                        add(source, source.name)
+                        sources.forEach { add(it,it.name) }
                     }
                     checkpoint()
                     java.nio.file.Files.move(zipFile.toPath(),destination.toPath())
