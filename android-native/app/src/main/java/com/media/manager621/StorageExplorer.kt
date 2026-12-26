@@ -146,6 +146,7 @@ internal fun MainActivity.browseInternal(directory: java.io.File) {
                 } catch (_: Exception) { runOnUiThread { toast("Comparison stopped") } }
             }
         }
+        button("Storage usage · Map and large files") { spaceScreen(folder) }
         button("Git snapshots · Open repository here") { gitScreen(folder) }
         button("Search in this folder") { textDialog("Filter names (current folder)", query) { query = it; browseInternal(folder) } }
         if (query.isNotBlank()) button("Clear search: $query") { query = ""; browseInternal(folder) }
