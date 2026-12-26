@@ -17,31 +17,54 @@ import javax.crypto.spec.GCMParameterSpec
  */
 class Vault(private val context: Context) {
     private val root = File(context.filesDir, "vault").apply { mkdirs() }
-    private val alias = "mm621-vault-v1"
+    private val alias = "mm621-vault-v2"
+    private fun store() = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
 
-    private fun key(): java.security.Key {
-        val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        ks.getKey(alias, null)?.let { Log.d("MM621", "Existing vault key available"); return it }
-        Log.d("MM621", "Generating device-protected vault encryption key")
-        val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
-        gen.init(
-            KeyGenParameterSpec.Builder(
-                alias,
-                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
-            )
+    @Synchronized
+    private fun key(create: Boolean): javax.crypto.SecretKey {
+        (store().getKey(alias, null) as? javax.crypto.SecretKey)?.let { return it }
+        require(create && list().none { it.startsWith("v2_") }) { VaultPolicy.recovery }
+        return VaultPolicy.provision(android.os.Build.VERSION.SDK_INT >= 28 &&
+            context.packageManager.hasSystemFeature("android.hardware.strongbox_keystore")) { strong ->
+            val spec = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setUserAuthenticationRequired(true)
+                .setInvalidatedByBiometricEnrollment(true)
                 .setKeySize(256)
-                .build(),
-        )
-        return gen.generateKey().also { Log.d("MM621", "Vault encryption key generated") }
+            if (strong && android.os.Build.VERSION.SDK_INT >= 28) spec.setIsStrongBoxBacked(true)
+            KeyGenerator.getInstance("AES","AndroidKeyStore").apply { init(spec.build()) }.generateKey()
+        }
     }
 
-    fun import(uri: Uri, originalName: String): String {
-        val safeName = originalName.replace(Regex("[^a-zA-Z0-9._-]"), "_").take(90)
-        val file = File(root, "${System.currentTimeMillis()}_${java.util.UUID.randomUUID()}_${safeName}.vault")
+    fun status(): String {
+        if (!store().containsAlias(alias)) return "Vault key created on first import · Strong biometric required"
+        val info = javax.crypto.SecretKeyFactory.getInstance("AES","AndroidKeyStore")
+            .getKeySpec(key(false), android.security.keystore.KeyInfo::class.java) as android.security.keystore.KeyInfo
+        return VaultPolicy.status(info.isInsideSecureHardware, android.os.Build.VERSION.SDK_INT >= 31 &&
+            info.securityLevel == KeyProperties.SECURITY_LEVEL_STRONGBOX)
+    }
+
+    fun prepare(name: String?): Cipher {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, key())
+        if (name == null) cipher.init(Cipher.ENCRYPT_MODE, key(true))
+        else {
+            require(name == File(name).name && name.startsWith("v2_"))
+            java.io.DataInputStream(File(root,name).inputStream()).use { input ->
+                require(input.readInt() == 0x4d4d3631)
+                val n = input.readUnsignedByte()
+                require(n in 12..16)
+                val nonce = ByteArray(n)
+                input.readFully(nonce)
+                cipher.init(Cipher.DECRYPT_MODE, key(false), GCMParameterSpec(128,nonce))
+            }
+        }
+        return cipher
+    }
+
+    fun import(uri: Uri, originalName: String, cipher: Cipher): String {
+        val safeName = originalName.replace(Regex("[^a-zA-Z0-9._-]"), "_").take(90)
+        val file = File(root, "v2_${System.currentTimeMillis()}_${java.util.UUID.randomUUID()}_${safeName}.vault")
         try {
             context.contentResolver.openInputStream(uri).use { input ->
                 requireNotNull(input) { "Cannot read selected file" }
@@ -67,7 +90,7 @@ class Vault(private val context: Context) {
         ?.sortedByDescending { it.lastModified() }
         ?.map { it.name } ?: emptyList()
 
-    fun decryptToMemory(name: String, maxBytes: Int = 12 * 1024 * 1024): ByteArray {
+    fun decryptToMemory(name: String, authorized: Cipher?, maxBytes: Int = 12 * 1024 * 1024): ByteArray {
         require(!name.contains('/') && !name.contains('\\')) { "Invalid vault entry" }
         val file = File(root, name)
         require(file.canonicalFile.parentFile == root.canonicalFile) { "Invalid path" }
@@ -81,11 +104,11 @@ class Vault(private val context: Context) {
             require(n in 12..16) { "Invalid nonce" }
             val iv = ByteArray(n)
             require(input.read(iv) == n) { "Truncated vault file" }
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, iv))
-            javax.crypto.CipherInputStream(input, cipher).use { encrypted ->
-                encrypted.readBytes().also { require(it.size <= maxBytes) { "Preview too large" } }
+            val cipher = if (name.startsWith("v2_")) requireNotNull(authorized)
+            else Cipher.getInstance("AES/GCM/NoPadding").apply {
+                init(Cipher.DECRYPT_MODE, store().getKey("mm621-vault-v1",null), GCMParameterSpec(128,iv))
             }
+            return cipher.doFinal(input.readBytes()).also { require(it.size <= maxBytes) }
         }
     }
 

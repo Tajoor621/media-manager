@@ -106,12 +106,8 @@ class MainActivity : FragmentActivity() {
 
     internal val vaultPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && unlocked) {
-            try {
-                val name = DocumentFile.fromSingleUri(this, uri)?.name ?: "imported"
-                vault.import(uri, name)
-                toast("Encrypted copy added to Private Vault. Original remains unchanged.")
-                showVault()
-            } catch (e: Exception) { error("Vault import failed: ${e.message}") }
+            importAuthenticated(uri)
+
         }
     }
 

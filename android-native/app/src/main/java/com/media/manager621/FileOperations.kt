@@ -308,8 +308,7 @@ internal fun MainActivity.manage(file: DocumentFile) {
                     }
                 }
                 "Add encrypted copy to Vault" -> {
-                    try { vault.import(file.uri, file.name ?: "file"); toast("Encrypted copy saved") }
-                    catch (e: Exception) { error("Import failed: ${e.message}") }
+                    importAuthenticated(file.uri)
                 }
                 "Share file" -> {
                     val intent = Intent(Intent.ACTION_SEND).apply {

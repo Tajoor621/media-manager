@@ -39,3 +39,6 @@ Phase 1 does not yet implement transfer foreground services, trash, network shar
 - `READ_MEDIA_VISUAL_USER_SELECTED` (Android 14+): support selected-photo/video access without requiring the whole library.
 - These permissions are requested on demand; SAF remains available without them. Google Play distribution may require a permissions declaration and policy review for photo/video access.
 - Media previews decode from granted URIs in process and do not write decrypted/copy files to shared storage. The existing FLAG_SECURE window setting is retained.
+
+## A2 recovery
+New entries require a strong biometric for each operation. Enrollment changes may permanently invalidate the key. Keep independent backups. Reinstalling cannot restore lost keys. Legacy entries retain the original key and require biometric confirmation in the app. Import originals again to use the bound key. No automatic removal.

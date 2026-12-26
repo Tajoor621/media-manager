@@ -66,6 +66,7 @@ internal fun MainActivity.authenticateBiometric(onSuccess: () -> Unit) {
 internal fun MainActivity.showSecuritySettings() {
         if (!unlocked) { unlock(); return }
         layout("Security & app lock")
+        note(runCatching { vault.status() }.getOrDefault(VaultPolicy.recovery))
         note(if (pin.lockEnabled) "App lock: enabled" else "App lock: off (default)")
         val preferences = getSharedPreferences("mm621-settings", android.content.Context.MODE_PRIVATE)
         val openExplorer = android.widget.CheckBox(this).apply {

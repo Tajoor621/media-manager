@@ -37,11 +37,13 @@ internal fun MainActivity.showVault() {
                 AlertDialog.Builder(this).setTitle("Private encrypted file")
                     .setItems(arrayOf("Show text preview (small UTF-8 files)", "Delete encrypted copy")) { _, which ->
                         if (which == 0) {
-                            try {
-                                val text = vault.decryptToMemory(name).toString(Charsets.UTF_8)
-                                AlertDialog.Builder(this).setTitle("Decrypted text preview")
-                                    .setMessage(text.take(12_000)).setPositiveButton("Close", null).show()
-                            } catch (e: Exception) { error("Cannot preview: ${e.message}") }
+                            authorizeVault(name) { cipher ->
+                                val text = vault.decryptToMemory(name,cipher).toString(Charsets.UTF_8)
+                                runOnUiThread {
+                                    if (unlocked && !isDestroyed) AlertDialog.Builder(this).setTitle("Decrypted text preview")
+                                        .setMessage(text.take(12_000)).setPositiveButton("Close", null).show()
+                                }
+                            }
                         } else {
                             AlertDialog.Builder(this).setTitle("Delete encrypted copy?")
                                 .setNegativeButton("Cancel", null)
@@ -53,3 +55,45 @@ internal fun MainActivity.showVault() {
             }
         }
     }
+internal fun MainActivity.importAuthenticated(uri: Uri) {
+    authorizeVault(null) { cipher ->
+        val name = DocumentFile.fromSingleUri(this, uri)?.name ?: "imported"
+        vault.import(uri,name,requireNotNull(cipher))
+        runOnUiThread { if (unlocked && !isDestroyed) showVault() }
+    }
+}
+
+private fun MainActivity.authorizeVault(name: String?, action: (javax.crypto.Cipher?) -> Unit) {
+    if (!unlocked || !biometricAvailable()) {
+        error("Enroll a strong biometric in Android settings before using the vault.")
+        return
+    }
+    fun perform(cipher: javax.crypto.Cipher?) {
+        if (!unlocked || isDestroyed) return
+        listingExecutor.execute {
+            try { action(cipher) }
+            catch (e: Exception) { runOnUiThread { if (!isDestroyed) error(e.message ?: VaultPolicy.recovery) } }
+        }
+    }
+    if (name != null && !name.startsWith("v2_")) {
+        authenticateBiometric { perform(null) }
+        return
+    }
+    listingExecutor.execute {
+        try {
+            val cipher = vault.prepare(name)
+            runOnUiThread {
+                if (!unlocked || isDestroyed) return@runOnUiThread
+                val prompt = BiometricPrompt(this, ContextCompat.getMainExecutor(this),
+                    object : BiometricPrompt.AuthenticationCallback() {
+                        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                            result.cryptoObject?.cipher?.let { perform(it) }
+                        }
+                    })
+                prompt.authenticate(BiometricPrompt.PromptInfo.Builder().setTitle("Authorize vault operation")
+                    .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+                    .setNegativeButtonText("Cancel").build(), BiometricPrompt.CryptoObject(cipher))
+            }
+        } catch (_: Exception) { runOnUiThread { if (!isDestroyed) error(VaultPolicy.recovery) } }
+    }
+}
