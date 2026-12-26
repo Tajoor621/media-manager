@@ -42,7 +42,7 @@ private object Credentials {
 }
 
 internal class RemoteScreen : OnlineStorage {
-    override fun show(activity: MainActivity) = with(activity) {
+    override fun show(activity: MainActivity): Unit = with(activity) {
         if (!unlocked) return@with
         layout("Network storage",compact=true)
         button("Back to storage") { showMediaHome() }
