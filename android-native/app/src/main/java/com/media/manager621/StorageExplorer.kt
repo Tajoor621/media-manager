@@ -121,6 +121,7 @@ internal fun MainActivity.browseInternal(directory: java.io.File) {
         content.addView(tools)
         content.addView(entriesView)
         content = tools
+        if(BuildConfig.FLAVOR=="full") (Class.forName("com.media.manager621.HostSetup").getDeclaredConstructor().newInstance() as PhoneHost).offer(this,folder)
         button("Installed apps (launchable)") { showInstalledApps() }
         button("Private Vault") { showVault() }
         button("Security & app lock") { showSecuritySettings() }

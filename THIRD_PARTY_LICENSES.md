@@ -13,3 +13,5 @@
 - [Apache Commons Compress 1.28.0](https://github.com/apache/commons-compress), [Commons Lang 3.18.0](https://github.com/apache/commons-lang), [Commons Codec 1.19.0](https://github.com/apache/commons-codec) and [Commons IO 2.20.0](https://github.com/apache/commons-io) — Apache License 2.0.
 - [XZ for Java 1.13](https://github.com/tukaani-project/xz-java) — Zero-Clause BSD (0BSD).
 - [AndroidX Media3 ExoPlayer, Session and UI 1.8.0](https://github.com/androidx/media/tree/1.8.0) — Apache License 2.0.
+
+* ZXing core 3.5.4 (full Android only), Apache License 2.0, https://github.com/zxing/zxing/tree/zxing-3.5.4/core
