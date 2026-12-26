@@ -377,17 +377,18 @@ internal fun MainActivity.openFile(uri: Uri, name: String, mime: String, length:
                 content.addView(video)
             }
             mime.startsWith("audio/") -> {
-                button("▶ Play audio") {
-                    try {
-                        audio?.release()
-                        audio = MediaPlayer().apply {
-                            setDataSource(this@openFile, uri)
-                            prepare()
-                            start()
-                        }
-                    } catch (e: Exception) { error("Playback failed: ${e.message}") }
+                val controls = mapOf("Play" to "play","Add to queue" to "queue","Pause / resume" to "pause",
+                    "Previous" to "previous","Next" to "next","Cycle repeat · off / one / all" to "repeat",
+                    "Toggle shuffle" to "shuffle","Stop" to "stop")
+                controls.forEach { (label,command) ->
+                    button(label) {
+                        startService(Intent(this,AudioService::class.java).apply {
+                            action="mm.audio.$command"
+                            data=uri
+                            putExtra("title",name)
+                        })
+                    }
                 }
-                button("■ Stop audio") { audio?.release(); audio = null }
             }
             mime.startsWith("text/") || name.endsWith(".txt", true) ||
                 name.endsWith(".md", true) || name.endsWith(".json", true) -> {
