@@ -352,12 +352,11 @@ internal fun MainActivity.openFile(uri: Uri, name: String, mime: String, length:
                 val target = resources.displayMetrics.let { maxOf(it.widthPixels,it.heightPixels).coerceIn(1,2048) }
                 val work = listingExecutor.submit {
                     try {
-                        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                        contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it,null,bounds) }
-                        if (Thread.currentThread().isInterrupted) return@submit
-                        val options = BitmapFactory.Options().apply { inSampleSize = imageSample(bounds.outWidth,bounds.outHeight,target) }
-                        val bitmap = requireNotNull(contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it,null,options) })
-                        runOnUiThread { if (image.isAttachedToWindow) image.setImageBitmap(bitmap) else bitmap.recycle() }
+                        val bitmap=decodePicture(uri,target)
+                        runOnUiThread {if(image.isAttachedToWindow)image.setImageBitmap(bitmap)}
+                        val nearby=if(uri.scheme=="file")neighbors(java.io.File(requireNotNull(uri.path))) else emptyMap()
+                        runOnUiThread {zoom(image){d->nearby[d]?.let {previewNativeFile(it)}}}
+                        nearby.values.forEach { f -> runCatching {checkpoint();decodePicture(Uri.fromFile(f),target)} }
                     } catch (_: OutOfMemoryError) {
                         runOnUiThread { if (image.isAttachedToWindow) error("Image too large to preview safely.") }
                     } catch (_: Exception) {

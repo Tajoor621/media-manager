@@ -6,7 +6,7 @@ import android.widget.*
 import android.net.Uri
 import android.view.*
 
-internal fun MainActivity.zoom(view: ImageView) {
+internal fun MainActivity.zoom(view: ImageView,swipe:(Int)->Unit={}) {
     fun scale(value:Float){view.scaleX=value.coerceIn(1f,4f);view.scaleY=view.scaleX}
     val pinch=ScaleGestureDetector(this,object:ScaleGestureDetector.SimpleOnScaleGestureListener(){
         override fun onScale(detector:ScaleGestureDetector):Boolean {
@@ -18,6 +18,10 @@ internal fun MainActivity.zoom(view: ImageView) {
     })
     val tap=GestureDetector(this,object:GestureDetector.SimpleOnGestureListener(){
         override fun onDown(e:MotionEvent)=true
+        override fun onFling(e1:MotionEvent?,e2:MotionEvent,velocityX:Float,velocityY:Float):Boolean {
+            if(view.scaleX!=1f || kotlin.math.abs(velocityX)<maxOf(500f,kotlin.math.abs(velocityY)))return false
+            swipe(if(velocityX<0)1 else -1);return true
+        }
         override fun onDoubleTap(e:MotionEvent):Boolean {
             view.pivotX=e.x;view.pivotY=e.y
             scale(if(view.scaleX>1)1f else 2f)
