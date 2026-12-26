@@ -40,9 +40,10 @@ internal fun MainActivity.manageInternal(file: java.io.File, parent: java.io.Fil
                     } else null
                     val action: (String) -> Unit = { name ->
                         val dest = java.io.File(parent, name)
-                        if (!FileSafety.isSafeLeafName(name) || dest.exists() || !file.renameTo(dest))
-                            error("Rename denied or name already exists")
-                        else browseInternal(parent)
+                        fileJob {
+                            val ok = FileSafety.isSafeLeafName(name) && !dest.exists() && file.renameTo(dest)
+                            runOnUiThread { if (ok) browseInternal(parent) else error("Rename denied or name already exists") }
+                        }
                     }
                     if (targetName != null) action(targetName)
                     else textDialog("Rename", file.name, action)
@@ -224,7 +225,7 @@ internal fun MainActivity.extractZip(file: java.io.File, parent: java.io.File) {
 internal fun MainActivity.transferSafFile(
     source: DocumentFile, destination: DocumentFile, move: Boolean
 ) {
-    if (!source.isFile) { error("Folder transfer is not available in Phase 1."); return }
+    if (source.isDirectory && move) { error("Provider folders support copy only. Keep the original until the copy is checked."); return }
     val name = source.name ?: run { error("File has no name"); return }
     if (!FileSafety.isSafeLeafName(name)) { error("Unsupported file name"); return }
     if (!destination.canWrite()) { error("Destination is read-only"); return }
@@ -238,7 +239,9 @@ internal fun MainActivity.transferSafFile(
 
                 try {
                     val repository = SafFileRepository(contentResolver)
-                    repository.copyFile(source.uri,destination,name,source.type ?: "application/octet-stream",::checkpoint)
+                    if (source.isDirectory) repository.copyFolder(source,destination,name,::checkpoint)
+                    else repository.copyFile(source.uri,destination,name,source.type ?: "application/octet-stream",::checkpoint)
+                    checkpoint()
                     val removed = !move || repository.delete(source)
                     runOnUiThread {
                         if (!isFinishing && !isDestroyed) {
@@ -260,6 +263,7 @@ internal fun MainActivity.transferSafFile(
 internal fun MainActivity.manage(file: DocumentFile) {
         selected = file
         val actions = mutableListOf("Rename", "Hide / unhide", "Delete")
+        if (file.isDirectory) actions.add("Copy to another folder")
         if (file.isFile) { actions.add("Copy into current folder"); actions.add("Copy to another folder"); actions.add("Move to another folder"); actions.add("Add encrypted copy to Vault"); actions.add("Share file") }
         AlertDialog.Builder(this).setTitle(file.name).setItems(actions.toTypedArray()) { _, which ->
             when (actions[which]) {
@@ -310,7 +314,10 @@ internal fun MainActivity.manage(file: DocumentFile) {
 
 internal fun MainActivity.rename(file: DocumentFile, name: String) {
         if (!FileSafety.isSafeLeafName(name)) { error("Invalid name"); return }
-        if (SafFileRepository(contentResolver).rename(file, name)) render() else error("Provider denied rename")
+        fileJob {
+            val ok = runCatching { SafFileRepository(contentResolver).rename(file, name) }.getOrDefault(false)
+            runOnUiThread { if (ok) render() else error("Provider denied rename") }
+        }
     }
 
 internal fun MainActivity.textDialog(title: String, initial: String = "", onSave: (String) -> Unit) {
@@ -378,10 +385,23 @@ internal fun MainActivity.openFile(uri: Uri, name: String, mime: String, length:
             }
             mime.startsWith("text/") || name.endsWith(".txt", true) ||
                 name.endsWith(".md", true) || name.endsWith(".json", true) -> {
-                try {
+                val generation = listingGeneration
+                listingExecutor.execute {
+                    try {
                     require(length <= 2_000_000) { "Text editor supports files up to 2 MB" }
-                    val body = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                        ?: throw IllegalStateException("File cannot be read")
+                    val body = requireNotNull(contentResolver.openInputStream(uri)).use { input ->
+                        val output = java.io.ByteArrayOutputStream()
+                        val buffer = ByteArray(16384)
+                        while (true) {
+                            val n = input.read(buffer)
+                            if (n < 0) break
+                            require(output.size()+n <= 2_000_000) { "Text editor supports files up to 2 MB" }
+                            output.write(buffer,0,n)
+                        }
+                        output.toString("UTF-8")
+                    }
+                    runOnUiThread {
+                    if (generation != listingGeneration || isDestroyed) return@runOnUiThread
                     val editor = EditText(this).apply {
                         setText(body)
                         minLines = 10
@@ -403,7 +423,9 @@ internal fun MainActivity.openFile(uri: Uri, name: String, mime: String, length:
                                 } catch (e: Exception) { runOnUiThread { error("Save failed: ${e.message}") } } }
                             }.show()
                     }
-                } catch (e: Exception) { error("Text preview failed: ${e.message}") }
+                    }
+                    } catch (e: Exception) { runOnUiThread { if (!isDestroyed) error("Text preview failed: ${e.message}") } }
+                }
             }
             else -> note("This format does not have a native in-app viewer yet. No external app is launched automatically.")
         }
