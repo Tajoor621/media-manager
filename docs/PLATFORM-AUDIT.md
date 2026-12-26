@@ -1,6 +1,6 @@
 # Media Manager 621 — repository and platform audit
 
-Updated: 2026-10-16. This document separates source-verified fixes from Android/iPhone behavior that requires device testing.
+Updated: 2026-10-16. This document separates source-level fixes from Android/iPhone behavior that requires device testing.
 
 ## Scope inspected
 
@@ -35,7 +35,7 @@ This is a source-level and CI audit, not a certification of every line or a subs
 | P2 | Empty folders do not always survive full-directory indexing | Remaining: folder-only entries should be retained in the indexed tree |
 | P2 | Android's system-wide storage permission is not available to web code | Separate native Android implementation added; OS approval still required, protected paths remain inaccessible |
 | P2 | `gh-pages` is static; server-backed Google Drive and Nearby signaling are not available there | Requires a supported backend deployment |
-| P2 | PWABuilder Android TWA fullscreen verification depends on Digital Asset Links at origin root | Requires verified signing fingerprint, package name, and control of origin-root `/.well-known/assetlinks.json` |
+| P2 | PWABuilder Android TWA fullscreen verification depends on Digital Asset Links at origin root | Requires confirmed signing fingerprint, package name, and control of origin-root `/.well-known/assetlinks.json` |
 | P2 | Web Share Target may not preserve a POST attachment when no app window is open | Requires queued share-target ingestion and mobile validation |
 | P2 | Files chosen from a picker are not guaranteed to survive browser restart | Documented; requires user-backed imports or native persistable URI grants |
 
@@ -52,7 +52,7 @@ This is a source-level and CI audit, not a certification of every line or a subs
 ## What is not claimed
 
 - Unrestricted Android storage permission or access to protected folders.
-- A verified native Android APK built from this repository.
+- A native Android APK built from this repository.
 - Successful iPhone Safari and Android device testing performed by the CI runner.
 - Fully operational Google Drive / Nearby connectors on a static GitHub Pages site.
 - A guaranteed PWABuilder score or Play Store approval.
@@ -101,7 +101,7 @@ The PWA's local file manager can be functional without those capabilities. A nat
 3. **File permissions:** `MANAGE_EXTERNAL_STORAGE` is not universal access; protected `Android/data`, `Android/obb`, other apps' private data and root paths remain restricted. Play Store approval for broad storage is policy-dependent.
 4. **Native release readiness:** Debug APK builds are not signed production releases. Device compatibility, runtime behavior, large folders, battery use and accessibility have not been independently verified.
 5. **PWA and native UX diverge:** source is currently two separate implementations; parity requires a defined shared feature specification and per-platform tests.
-6. **Performance:** directory listing renders at most 1,500 rows and has no recycler virtualization; large folders need a `RecyclerView` or Compose lazy list.
+6. **Performance** RecyclerView pages rows after listing. Full enumeration and sorting still use memory proportional to the number of documents. The 50,000-entry fixture is not measured.
 7. **User experience:** the native alpha uses basic Android buttons and lists, not the desired polished X-plore-inspired black/gold dual-pane layout.
 
 **Status:** Feature work is ongoing. A successful CI compile verifies source buildability only; it does not establish that all X-plore features are cloned or that Android/iPhone restrictions have been removed.
@@ -109,3 +109,7 @@ The PWA's local file manager can be functional without those capabilities. A nat
 ## Phase 0.6 — Native details dialog
 
 The native file-details dialog formats each field on a separate real newline. A unit test asserts that the rendered message contains no literal backslash-n sequence. This is covered by the Android unit-test workflow; no device-specific validation is required for the string formatter.
+
+## Current release scope
+
+Core uses scoped storage and excludes Internet. Full declares Internet and optional broad storage. Play declares Internet with scoped storage. See the repository files `docs/FEATURE-MATRIX.md` and `docs/PLAY-LISTING.md` for conditions and outstanding device checks. Older phase notes describe historical scope.

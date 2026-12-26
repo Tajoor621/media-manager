@@ -53,7 +53,7 @@ The project includes a browser-based Progressive Web App (PWA), a native Android
 | File/folder operations                                      | Implemented for imported library items  | Native rename, copy/move, create, delete and hide/unhide foundations     | Native create, rename, delete, search and favorites foundations |
 | Media preview and playback                                  | Browser-supported formats               | Native supported image/audio/video/text                                  | Quick Look, AVPlayer and text editor                            |
 | Private encrypted copies                                    | Browser IndexedDB vault                 | Android Keystore vault                                                   | CryptoKit/Keychain vault                                        |
-| App lock                                                    | Browser vault passphrase                | Optional 1–64 character password or biometric-only lock (off by default) | Face ID, Touch ID or device passcode                            |
+| App lock                                                    | Browser vault passphrase                | Optional 6–64 character password or biometric-only lock (off by default) | Face ID, Touch ID or device passcode                            |
 | Offline operation                                           | Cached web shell and stored local files | Native local functionality                                               | Native local functionality                                      |
 | Maturity                                                    | Deployed PWA; device-dependent          | Alpha; physical-device acceptance pending                                | Alpha; physical-device acceptance pending                       |
 
@@ -215,3 +215,7 @@ The native Android build includes a MediaStore Photos/Videos/Music browser, SAF 
 ## Explorer and network storage
 
 See the [library explorer guide](docs/EXPLORER.md) and [network companion setup](companion/README.md).
+
+## Current release scope
+
+Core uses scoped storage and excludes Internet. Full declares Internet and optional broad storage. Play declares Internet with scoped storage. See the repository files `docs/FEATURE-MATRIX.md` and `docs/PLAY-LISTING.md` for conditions and outstanding device checks. Older phase notes describe historical scope.

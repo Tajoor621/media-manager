@@ -7,7 +7,7 @@
 - [x] Kept the existing native browser, folder picker, internal storage mode, optional app lock, vault and file operations.
 - [x] Added SAF-backed empty-file creation, same-folder file copying, and user-selected cross-folder file copy/move with no-overwrite behavior. Folder transfers, batch actions and conflict-resolution UI are not yet implemented.
 - [x] Made SAF the default path and limited optional All files access to build flavors that declare it.
-- [x] Added `standard`, `system`, `play`, and `foss` product flavors with separate merged permission manifests.
+- [x] Added `core`, `full`, `standard`, `system`, `play`, and `foss` product flavors with separate merged permission manifests.
 - [x] Restricted the FileProvider to app-owned `shared/` directories; internal preview remains in-process.
 - [x] Added narrow external `ACTION_VIEW` handling for content URIs with image/audio/video/plain-text MIME types.
 - [x] Added network security config, safe filename validation, and initial unit tests.
@@ -16,7 +16,7 @@
 
 ## Pending validation / intentionally deferred
 
-- [ ] Confirm all four variants compile and unit tests pass on GitHub Actions.
+- [ ] Confirm all six variants compile and unit tests pass on GitHub Actions.
 - [ ] Install and launch `standardDebug` on Android 8, 10, 11, 13, 14, 15 and 16.
 - [ ] Test SAF permission revocation, folder listing, rename and provider-backed copy with real providers.
 - [ ] Test external VIEW intents and protected storage boundaries.
@@ -49,3 +49,7 @@ All cases are **not run** until tested on physical devices.
 | 16 | Not run | Not run | Not run | Not run | Not run | Not run | Not run | Not run | Not run |
 
 Implementation is under review; **Phase 1 review gate remains open**. Media listing uses paged **Load 300 more** instead of RecyclerView to avoid a disruptive legacy-View rewrite. App explorer-on-launch preference defaults **off**.
+
+## Current release scope
+
+Core uses scoped storage and excludes Internet. Full declares Internet and optional broad storage. Play declares Internet with scoped storage. See the repository files `docs/FEATURE-MATRIX.md` and `docs/PLAY-LISTING.md` for conditions and outstanding device checks. Older phase notes describe historical scope.

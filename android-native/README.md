@@ -14,7 +14,7 @@ The native Android app uses the owner-supplied black-and-gold **Media-Manager TN
 | --- | --- | --- |
 | Persisted SAF URI grants (no manifest permission) | All | Access only the folder/document chosen through Android's picker |
 | `MANAGE_EXTERNAL_STORAGE` | standard, foss, system | Optional internal shared-storage explorer on Android 11+; requires a separate Android Settings approval |
-| `INTERNET` | None | No network server/client is implemented yet |
+| `INTERNET` | full and play | Network-capable variants |
 | Notification/foreground service/boot/install permissions | None | Future features must implement the matching functionality before requesting them |
 
 **Native app modules:** `app` contains the launcher, optional app lock, vault, SAF and internal browser, file operations and the secure FileProvider. `core:files` provides reusable SAF operations, filename validation and boundary checks, with unit tests.
@@ -54,7 +54,7 @@ The installed-apps view shows **launchable apps visible to Android's package man
 - The native explorer browses user-approved SAF folders and, after Android explicitly grants All files access, offers a separate native internal-storage explorer. Android still protects system and app-private paths.
 - **Hide** is a dot-prefix rename where the SAF provider allows it. This is not security; encrypted Vault is used for private files.
 - **Vault** encrypts a private copy using AES-256-GCM with a non-exportable Android Keystore key. It does not erase the original. To avoid false security guarantees, vault files are not exportable until an explicit authenticated export workflow is implemented.
-- The app opens unlocked by default. Under **Security & app lock**, users can optionally set a 1–64 character alphanumeric password, choose biometric-only authentication if supported and enrolled, or turn the lock off. A one-character password is weak and should not be relied on to protect sensitive information. Password verification uses PBKDF2-HMAC-SHA256 with a random salt. The vault encryption key is bound to the app installation, not the app password; the password only locks the UI. Removing app data deletes encrypted files and key material.
+- The app opens unlocked by default. Under **Security & app lock**, users can optionally set a 6–64 character alphanumeric password, choose biometric-only authentication if supported and enrolled, or turn the lock off. A one-character password is weak and should not be relied on to protect sensitive information. Password verification uses PBKDF2-HMAC-SHA256 with a random salt. The vault encryption key is bound to the app installation, not the app password; the password only locks the UI. Removing app data deletes encrypted files and key material.
 - **Biometric** uses Android BiometricPrompt for optional biometric-only unlock without requiring an app password. A supported strong biometric must be enrolled first; the device screen lock remains managed by Android.
 - Audio/video/image/text preview uses Android's native viewers within the app. Some formats and editing capabilities are not supported.
 - This is an **alpha**: requires Android device testing and hardening before a production security claim.
@@ -65,7 +65,7 @@ The installed-apps view shows **launchable apps visible to Android's package man
 
 **Uninstall older test builds when installation fails:** Android requires compatible signing certificates for in-place updates. A locally built APK, an APK from another GitHub Actions runner, and a PWABuilder package can be signed differently. If Android reports `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, back up app-owned files first, uninstall the conflicting installation, then install the new APK. **Uninstalling or clearing app data deletes app-private Vault content and its Keystore key; encrypted copies may become unrecoverable.** Never uninstall until needed data is exported or safely backed up.
 
-**Check Android version and permissions:** The project supports Android 8.0+ (`minSdk 26`), targets API 35, and needs real-device testing across Android 8–16. Android 11+ uses Settings → Special app access → All files access for the optional internal shared-storage explorer. On Android 8–10 use the system folder picker. Protected system folders remain inaccessible.
+**Check Android version and permissions:** The project supports Android 8.0+ (`minSdk 26`), targets API 36, and needs real-device testing across Android 8–16. Android 11+ uses Settings → Special app access → All files access for the optional internal shared-storage explorer. On Android 8–10 use the system folder picker. Protected system folders remain inaccessible.
 
 **Capture a startup crash log:** Enable Developer options and USB debugging on your own test phone, connect to a computer with Android SDK Platform Tools, then run:
 
@@ -79,7 +79,7 @@ adb logcat -d -v time -s AndroidRuntime:E MM621:D > media-manager-launch.log
 
 If the app is not installed, use `adb install -r app-standard-debug.apk` and read the exact error. Share the relevant exception and stack trace from the log, **after removing personal paths, file names and other private data**. Android Studio's Logcat view can filter by `com.media.manager621` and `MM621`.
 
-**If the app opens but no files appear:** Approve All files access on Android 11+ or choose a folder using the Storage Access Framework picker. The first screen now explains the permission process. The app's lock is **off by default**; optional passwords can contain 1–64 characters, and supported biometric-only locking is available from Security & app lock.
+**If the app opens but no files appear:** Approve All files access on Android 11+ or choose a folder using the Storage Access Framework picker. The first screen now explains the permission process. The app's lock is **off by default**; optional passwords can contain 6–64 characters, and supported biometric-only locking is available from Security & app lock.
 
 **Build troubleshooting:** Use JDK 17, Android SDK Platform 35, Gradle 8.10.2+ and AGP 8.7.3. GitHub Actions builds `app-standard-debug.apk` with a pinned Gradle setup. A successful build does not replace a launch test on physical devices.
 
@@ -98,3 +98,7 @@ Folder listings and ZIP archive operations are scheduled off the main UI thread 
 ## Web / iPhone
 
 The existing GitHub Pages PWA remains the iPhone and web edition. iOS web apps cannot access the whole filesystem; use authorized imports and in-app library/vault features when implemented for web. Native Android-only features cannot be silently added to an iPhone PWA.
+
+## Current release scope
+
+Core uses scoped storage and excludes Internet. Full declares Internet and optional broad storage. Play declares Internet with scoped storage. See the repository files `docs/FEATURE-MATRIX.md` and `docs/PLAY-LISTING.md` for conditions and outstanding device checks. Older phase notes describe historical scope.

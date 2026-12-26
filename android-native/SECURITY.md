@@ -3,12 +3,12 @@
 ## Phase 1 baseline
 
 - **SAF first.** File browsing works through the Android system folder picker without storage runtime permissions. Persisted URI grants are scoped to the selected tree and can be revoked in Android Settings.
-- **Optional All files access.** Only the `standard`, `foss`, and `system` variants declare `MANAGE_EXTERNAL_STORAGE`. The `play` variant does not. This special permission is never required to use SAF; Android still protects other apps' private data. Distribution through Google Play requires independent policy review.
+- **Optional All files access.** Only the `full`, `standard`, `foss`, and `system` variants declare `MANAGE_EXTERNAL_STORAGE`. The `play` variant does not. This special permission is never required to use SAF; Android still protects other apps' private data. Distribution through Google Play requires independent policy review.
 - **Sharing.** The non-exported `FileProvider` exposes only app-owned `shared/` cache/files directories. The former unrestricted `<external-path path="."/>` mapping was removed. Native previews use in-process file URIs and must not send `file://` URIs to other applications.
 - **External opening.** The exported launcher handles narrow `ACTION_VIEW` content URI intents for supported image, audio, video, and plain text types. Unknown schemes are rejected. The app does not claim PDF, archive, or arbitrary network URL handling yet.
 - **Name/path validation.** `core:files` validates leaf names and root boundaries; a unit test covers traversal and malformed names. Android content providers remain responsible for enforcing their own grants.
-- **App lock and vault.** The app lock is optional and off by default; single-character passwords are permitted but insecure. Vault uses Android Keystore AES-GCM encrypted copies. A lock-screen password is not the vault encryption key. Clearing app data can permanently destroy vault keys.
-- **Network.** The base manifest declares no `INTERNET` permission; cleartext traffic is disabled. No LAN server is implemented in Phase 1.
+- **App lock and vault.** The app lock is optional and off by default; new passwords require 6–64 characters and at least two distinct characters. Vault uses Android Keystore AES-GCM encrypted copies. A lock-screen password is not the vault encryption key. Clearing app data can permanently destroy vault keys.
+- **Network.** The core build excludes Internet and broad storage. Full and play declare Internet. Cleartext remains disabled.
 - **Components.** The launcher is exported for Android launch and content VIEW intents. The FileProvider is not exported. No unnecessary boot, tile, receiver, or foreground service entries are declared.
 - **Privacy.** Diagnostic logs should not include file paths, file contents, tokens, passwords, or encryption keys. Review Logcat output before sharing it.
 
@@ -16,6 +16,8 @@
 
 | Flavor | Broad storage declaration | Ads/analytics/billing | Status |
 | --- | --- | --- | --- |
+| `core` | No | None | Offline scoped storage |
+| `full` | Optional special access | None | Network permission |
 | `standard` | Optional special access | None | Phase 1 |
 | `foss` | Optional special access | None | Phase 1 |
 | `play` | No | None | Phase 1 policy-friendly baseline; not a Play release |
@@ -29,7 +31,7 @@ Do not post passwords, encryption keys, private paths, or personal files in publ
 
 ## Limitations
 
-Phase 1 does not yet implement transfer foreground services, trash, network sharing, comprehensive external viewers, backups, sync, or privileged shell execution. Archive operations and some legacy file actions still need further reliability and lifecycle testing. Do not treat the alpha vault as your only backup.
+Remaining work includes durable restartable transfers, centralized trash, network sharing, comprehensive external viewers, backups, sync, or privileged shell execution. Archive operations and some legacy file actions still need further reliability and lifecycle testing. Do not treat the alpha vault as your only backup.
 
 ## Media library permissions (hardening branch)
 
@@ -42,3 +44,7 @@ Phase 1 does not yet implement transfer foreground services, trash, network shar
 
 ## A2 recovery
 New entries require a strong biometric for each operation. Enrollment changes may permanently invalidate the key. Keep independent backups. Reinstalling cannot restore lost keys. Legacy entries retain the original key and require biometric confirmation in the app. Import originals again to use the bound key. No automatic removal.
+
+## Current release scope
+
+Core uses scoped storage and excludes Internet. Full declares Internet and optional broad storage. Play declares Internet with scoped storage. See the repository files `docs/FEATURE-MATRIX.md` and `docs/PLAY-LISTING.md` for conditions and outstanding device checks. Older phase notes describe historical scope.
