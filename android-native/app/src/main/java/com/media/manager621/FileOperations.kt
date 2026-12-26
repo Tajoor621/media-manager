@@ -342,6 +342,7 @@ internal fun MainActivity.openFile(file: DocumentFile) {
 
 internal fun MainActivity.openFile(uri: Uri, name: String, mime: String, length: Long) {
         layout("Preview • $name")
+        if(uri.scheme=="file")button("Hex pages"){hex(java.io.File(requireNotNull(uri.path)))}
         button("← Back to files") { previewBack?.invoke() ?: openHome() }
         when {
             name.endsWith(".pdf",true) -> pdf(uri)

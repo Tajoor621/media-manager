@@ -1089,26 +1089,29 @@ function highlight(src: string, name: string): string {
 
 function HexView({ blob }: { blob: Blob }) {
   const [rows, setRows] = useState<{ off: string; hex: string; ascii: string }[]>([]);
-  const [total, setTotal] = useState(0);
+  const [offset,setOffset]=useState(0);
+  const total=blob.size;
   useEffect(() => {
-    void blob.arrayBuffer().then((buf) => {
+    let live=true;
+    void blob.slice(offset,offset+4096).arrayBuffer().then((buf) => {
       const view = new Uint8Array(buf);
-      setTotal(view.byteLength);
+      if(!live)return;
       const max = Math.min(view.byteLength, 64 * 1024);
       const out = [];
       for (let i = 0; i < max; i += 16) {
         const slice = view.subarray(i, Math.min(i + 16, max));
         const hex = [...slice].map((b) => b.toString(16).padStart(2, "0")).join(" ");
         const ascii = [...slice].map((b) => (b >= 32 && b < 127 ? String.fromCharCode(b) : ".")).join("");
-        out.push({ off: i.toString(16).padStart(8, "0"), hex, ascii });
+        out.push({ off: (offset+i).toString(16).padStart(8, "0"), hex, ascii });
       }
       setRows(out);
     });
-  }, [blob]);
+    return ()=>{live=false};
+  }, [blob,offset]);
   return (
     <div className="h-full overflow-auto p-4 font-mono text-xs">
       <p className="mb-3 text-subtle">
-        Showing {Math.min(total, 65536).toLocaleString()} of {total.toLocaleString()} bytes
+        <button disabled={!offset} onClick={()=>setOffset(offset-4096)}>Previous</button> · {offset}–{Math.min(total,offset+4096)} of {total} bytes · <button disabled={offset+4096>=total} onClick={()=>setOffset(offset+4096)}>Next</button>
       </p>
       <table className="w-full border-separate border-spacing-y-0.5">
         <tbody>
