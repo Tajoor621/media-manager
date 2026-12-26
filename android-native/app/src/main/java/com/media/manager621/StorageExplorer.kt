@@ -240,6 +240,7 @@ internal fun MainActivity.previewNativeFile(file: java.io.File) {
 internal fun MainActivity.showVolumes() {
     if (!unlocked) { unlock(); return }
     layout("Storage locations", compact = true)
+    note("Device · Internal storage and mounted drives")
     storageRefresh = { showVolumes() }
     storageRows()
     button("← Storage & media") { showMediaHome() }
@@ -247,10 +248,11 @@ internal fun MainActivity.showVolumes() {
     usbDevices()
     button("Choose a folder or installed storage provider") { folderPicker.launch(null) }
     button("Refresh connected drives") { showVolumes() }
+    if(BuildConfig.FLAVOR in listOf("full","play")) (Class.forName("com.media.manager621.RemoteScreen").getDeclaredConstructor().newInstance() as OnlineStorage).locations(this)
     for (grant in contentResolver.persistedUriPermissions) {
         if (!grant.isReadPermission || !DocumentsContract.isTreeUri(grant.uri)) continue
         val tree = DocumentFile.fromTreeUri(this, grant.uri) ?: continue
-        button("Approved · ${DocumentsContract.getTreeDocumentId(grant.uri)}") {
+        button("Provider · ${grant.uri.authority} · ${DocumentsContract.getTreeDocumentId(grant.uri)}") {
             if (runCatching { tree.canRead() }.getOrDefault(false)) {
                 currentFolder = tree
                 render()

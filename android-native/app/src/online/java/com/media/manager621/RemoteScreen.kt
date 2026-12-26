@@ -42,6 +42,15 @@ private object Credentials {
 }
 
 internal class RemoteScreen : OnlineStorage {
+    override fun locations(activity:MainActivity):Unit=with(activity){
+        button("Network · Add or manage servers"){show(activity)}
+        button("Cloud · Manage provider access"){cloudLocations()}
+        getSharedPreferences("remote-servers",0).all.values.filterIsInstance<String>().forEach { value ->
+            readForScreen({Credentials.decode(value)}){r->
+                button("Network · ${r.protocol} · ${r.host} / ${r.path}"){browse(activity,r,r.path)}
+            }
+        }
+    }
     override fun show(activity: MainActivity): Unit = with(activity) {
         if (!unlocked) return@with
         layout("Network storage",compact=true)
