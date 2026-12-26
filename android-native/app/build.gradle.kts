@@ -40,6 +40,7 @@ android {
     kotlinOptions { jvmTarget = "17" }
 }
 dependencies {
+    implementation("androidx.recyclerview:recyclerview:1.4.0")
     implementation(project(":core:files"))
     testImplementation("junit:junit:4.13.2")
     implementation("androidx.core:core-ktx:1.15.0")

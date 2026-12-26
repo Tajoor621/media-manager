@@ -70,10 +70,8 @@ internal fun MainActivity.render() {
             runOnUiThread {
                 if (listingGeneration != generation || isFinishing || isDestroyed) return@runOnUiThread
                 note("${children.size} items. Tap a file to open; long-press to manage.")
-        for (item in children.take(1500)) {
-            val name = item.name ?: "(unnamed)"
-            val entry = TextView(this).apply {
-                text = (if (item.isDirectory) "📁 " else "📄 ") + name
+                lazyFiles(content,children) { item ->
+                text = (if (item.isDirectory) "📁 " else "📄 ") + (item.name ?: "Unnamed")
                 textSize = 17f
                 setTextColor(0xfff1e8d8.toInt())
                 setPadding(14, 17, 14, 17)
@@ -82,10 +80,7 @@ internal fun MainActivity.render() {
                     else openFile(item)
                 }
                 setOnLongClickListener { manage(item); true }
-            }
-            content.addView(entry)
-        }
-        if (children.size > 1500) note("Only the first 1,500 entries are displayed. Browse smaller folders to continue.")
+                }
             }
         }
     }
@@ -168,8 +163,7 @@ internal fun MainActivity.browseInternal(directory: java.io.File) {
             runOnUiThread {
                 if (listingGeneration != generation || isFinishing || isDestroyed) return@runOnUiThread
                 loading.text = "${children.size} items · Hold an item for actions"
-        for (item in children.take(1500)) {
-            val row = TextView(this).apply {
+                lazyFiles(entriesView,children) { item ->
                 text = (if (item.isDirectory) "📁 " else "📄 ") + item.name +
                     (if (item.isFile) " · ${formatSize(item.length())}" else "")
                 textSize = 17f
@@ -179,10 +173,7 @@ internal fun MainActivity.browseInternal(directory: java.io.File) {
                     if (item.isDirectory) browseInternal(item) else previewNativeFile(item)
                 }
                 setOnLongClickListener { manageInternal(item, folder); true }
-            }
-            entriesView.addView(row)
-        }
-        if (children.size > 1500) note("Showing first 1,500 entries.")
+                }
             }
         }
     }

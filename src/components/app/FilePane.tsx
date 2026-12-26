@@ -1,3 +1,4 @@
+import {useVirtualizer} from "@tanstack/react-virtual";
 import { Network } from "./Network";
 import { Explorer } from "./Explorer";
 import {
@@ -70,10 +71,13 @@ export function FilePane() {
 
   const filtered = shown.filter((node) => matchesKind(node, kindFilter));
   const [exploring,setExploring]=useState(false);
+  const scroll=useRef<HTMLDivElement>(null);
+  const virtual=useVirtualizer({count:filtered.length,getScrollElement:()=>scroll.current,estimateSize:()=>64,overscan:12,enabled:!exploring&&viewMode!=="grid"});
   if(exploring) return <Explorer start={place==="trash"?ROOT_ID:folderId} close={()=>setExploring(false)} />;
 
   return (
     <div
+      ref={scroll}
       className="relative min-h-0 flex-1 overflow-auto px-3 pb-28 pt-2 sm:px-5"
       onDragOver={(e) => {
         e.preventDefault();
@@ -185,7 +189,10 @@ export function FilePane() {
               </button>
             </div>
           )}
-          {filtered.map((n) => (
+          <div className="relative" style={{height:virtual.getTotalSize()}}>
+          {virtual.getVirtualItems().map(row=>{
+          const n=filtered[row.index];
+          return <div key={n.id} data-index={row.index} ref={virtual.measureElement} className="absolute left-0 top-0 w-full" style={{transform:"translateY("+row.start+"px)"}}>
             <ListRow
               key={n.id}
               node={n}
@@ -199,7 +206,8 @@ export function FilePane() {
                 setMenu({ x: e.clientX, y: e.clientY, id: n.id });
               }}
             />
-          ))}
+          </div>})}
+          </div>
         </div>
       )}
       {menu && <ContextMenu {...menu} onClose={() => setMenu(null)} />}
