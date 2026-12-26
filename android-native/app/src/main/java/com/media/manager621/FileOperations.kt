@@ -343,6 +343,7 @@ internal fun MainActivity.openFile(uri: Uri, name: String, mime: String, length:
         layout("Preview • $name")
         button("← Back to files") { previewBack?.invoke() ?: openHome() }
         when {
+            name.endsWith(".pdf",true) -> pdf(uri)
             mime.startsWith("image/") -> {
                 val image = ImageView(this).apply { adjustViewBounds = true }
                 content.addView(image, LinearLayout.LayoutParams(-1,-2))
