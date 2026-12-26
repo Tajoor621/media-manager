@@ -53,9 +53,14 @@ private fun MainActivity.showPanes(panes: List<PaneState>, active: Int) {
         })
         val nav = LinearLayout(this)
         column.addView(nav)
-        nav.addView(Button(this).apply { text="Back"; setOnClickListener { pane.back(); refresh() } })
+        nav.addView(Button(this).apply { text="Back"; setOnClickListener { if(pane.archive!=null) { if(pane.prefix.isEmpty())pane.archive=null else pane.prefix=pane.prefix.dropLast(1).substringBeforeLast('/',"").let { if(it.isEmpty())"" else "$it/" } } else pane.back(); refresh() } })
         nav.addView(Button(this).apply { text="Up"; isEnabled=folder!=root; setOnClickListener { folder.parentFile?.let { open(it) } } })
         column.addView(Button(this).apply { text="Favorites"; setOnClickListener { favorites(folder){open(it)} } })
+        val archive=pane.archive
+        if(archive!=null){
+            archiveColumn(column,pane,archive,other){refresh()}
+            return@forEachIndexed
+        }
         val expanded = pane.expanded.toSet()
         readForScreen({
             val rows = mutableListOf<TreeLine>()
@@ -78,6 +83,9 @@ private fun MainActivity.showPanes(panes: List<PaneState>, active: Int) {
                         if (!pane.expanded.add(file)) pane.expanded.remove(file)
                         refresh()
                     } else {
+                        if(file.extension.lowercase() in listOf("zip","apk","7z")){
+                            pane.archive=file;pane.selected.clear();pane.prefix="";refresh();return@setOnClickListener
+                        }
                         previewNativeFile(file)
                         previewBack = { refresh() }
                     }
@@ -98,6 +106,33 @@ private fun MainActivity.showPanes(panes: List<PaneState>, active: Int) {
                         }.show()
                     true
                 }
+            }
+        }
+    }
+}
+
+private fun MainActivity.archiveColumn(column:LinearLayout,pane:PaneState,file:File,destination:File,refresh:()->Unit){
+    val prefix=pane.prefix
+    column.addView(TextView(this).apply{text="${file.name} / $prefix"})
+    readForScreen({archiveFiles(file){items->items.map{it.name}}}){names->
+        column.addView(Button(this).apply {
+            text="Extract "+(if(pane.selected.isEmpty())"all" else pane.selected.size.toString())+" → $destination"
+            setOnClickListener {
+                val keys=pane.selected.toSet()
+                changeFile({unpack(file,destination,keys,::checkpoint)},refresh)
+            }
+        })
+        val rows=names.filter {it.startsWith(prefix)}.map {
+            val leaf=it.removePrefix(prefix)
+            if('/' in leaf)leaf.substringBefore('/')+"/" else leaf
+        }.distinct().sorted()
+        lazyFiles(column,rows){ name ->
+            val key=prefix+name
+            text=(if(key in pane.selected)"✓ " else "")+name
+            setOnClickListener {
+                if(name.endsWith("/"))pane.prefix=key
+                else if(!pane.selected.add(key))pane.selected.remove(key)
+                refresh()
             }
         }
     }
