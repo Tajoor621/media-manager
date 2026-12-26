@@ -222,6 +222,7 @@ internal fun MainActivity.showVolumes() {
     storageRows()
     button("← Storage & media") { showMediaHome() }
     note("Attach a USB drive or insert an SD card, then select a folder in the Android picker. Some drives are read-only.")
+    usbDevices()
     button("Choose a folder or installed storage provider") { folderPicker.launch(null) }
     button("Refresh connected drives") { showVolumes() }
     for (grant in contentResolver.persistedUriPermissions) {
