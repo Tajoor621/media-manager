@@ -32,7 +32,7 @@ internal class GitSnapshot(folder:File) {
                 header.append(c.toChar())
             }
             require(header.startsWith("$type "))
-            val size=header.substringAfter(" ").toInt()
+            val size=header.toString().substringAfter(" ").toInt()
             require(size in 0..4194304) { "Snapshot preview limit is 4 MiB" }
             ByteArray(size).also { java.io.DataInputStream(input).readFully(it) }
         }
