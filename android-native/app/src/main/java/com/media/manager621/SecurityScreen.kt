@@ -75,7 +75,7 @@ internal fun MainActivity.showSecuritySettings() {
             setOnCheckedChangeListener { _, enabled -> preferences.edit().putBoolean("open-explorer-on-launch", enabled).apply() }
         }
         content.addView(openExplorer)
-        note("App lock is optional. You can use one character or a longer password. Short passwords offer very little protection. Private Vault encryption remains separate from the app lock.")
+        note("App lock is optional. Use 6–64 characters with at least two distinct characters. Private Vault encryption remains separate from the app lock.")
         button(if (pin.configured) "Change app password" else "Enable password lock") {
             val first = passwordInput()
             val second = passwordInput().apply { hint = "Confirm password" }
@@ -148,16 +148,26 @@ internal fun MainActivity.unlock() {
         if (pin.configured) {
             val entry = passwordInput()
             content.addView(entry)
+            button("Confirm with Android to reset attempts") {
+                val manager = getSystemService(android.app.KeyguardManager::class.java)
+                val confirm = manager?.createConfirmDeviceCredentialIntent("Reset attempts","Confirm your screen lock")
+                if (confirm != null) credentialReset.launch(confirm) else error("Set up an Android screen lock first.")
+            }
             button("Unlock with password") {
                 if (pin.verify(entry.text.toString())) {
                     unlocked = true
                     openHome()
-                } else error("Incorrect password")
+                } else {
+                    val state = pin.attempts
+                    error(if (state.needsSystem) "Confirm your identity with Android before retrying." else
+                        "Try again in ${((state.until-System.currentTimeMillis()+999)/1000).coerceAtLeast(1)} seconds.")
+                }
             }
         }
         if (biometricAvailable()) {
             button("Unlock with biometrics") {
                 authenticateBiometric {
+                    pin.resetAttempts()
                     unlocked = true
                     openHome()
                 }

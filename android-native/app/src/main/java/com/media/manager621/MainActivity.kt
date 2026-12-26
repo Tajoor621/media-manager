@@ -65,6 +65,10 @@ class MainActivity : FragmentActivity() {
         else showMediaPermissionDialog(requestedMediaKind)
     }
 
+    internal val credentialReset = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (it.resultCode == RESULT_OK) { pin.resetAttempts(); unlock() }
+    }
+
     internal val folderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
             try {

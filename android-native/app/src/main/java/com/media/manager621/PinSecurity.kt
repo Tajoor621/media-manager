@@ -22,7 +22,7 @@ class PinSecurity(context: Context) {
         finally { spec.clearPassword() }
     }
     fun setPin(pin: String) {
-        require(pin.length in 1..64) { "Use 1–64 characters" }
+        require(Attempts.valid(pin)) { "Use 6–64 characters with at least two distinct characters" }
         val salt = ByteArray(32).also { random.nextBytes(it) }
         val hash = derive(pin.toCharArray(), salt)
         prefs.edit()
@@ -33,12 +33,21 @@ class PinSecurity(context: Context) {
     fun clearLock() {
         prefs.edit().remove("hash").remove("salt").putBoolean("biometric_only", false).apply()
     }
-    fun verify(pin: String): Boolean {
+    internal val attempts get() = Attempts(prefs.getInt("failures",0),prefs.getLong("until",0))
+    private fun persist(state: Attempts) {
+        check(prefs.edit().putInt("failures",state.failures).putLong("until",state.until).commit())
+    }
+    fun resetAttempts() = persist(Attempts())
+    @Synchronized fun verify(pin: String): Boolean {
+        val state = attempts
+        if (state.blocked(System.currentTimeMillis())) return false
         if (!configured) return false
-        return try {
+        val ok = try {
             val salt = Base64.decode(prefs.getString("salt", ""), Base64.NO_WRAP)
             val expected = Base64.decode(prefs.getString("hash", ""), Base64.NO_WRAP)
             MessageDigest.isEqual(expected, derive(pin.toCharArray(), salt))
         } catch (_: Exception) { false }
+        persist(state.record(ok,System.currentTimeMillis()))
+        return ok
     }
 }
