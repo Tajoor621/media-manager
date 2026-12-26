@@ -1377,7 +1377,7 @@ async function importDrive(fileId: string, name: string, mime: string) {
 
 export function NearbyPanel() {
   const open = useFiles((s) => s.nearbyOpen);
-  const [code, setCode] = useState(() => Math.random().toString(36).slice(2, 8).toLowerCase());
+  const [code, setCode] = useState(() => crypto.randomUUID().replaceAll("-",""));
   const [join, setJoin] = useState("");
   const [room, setRoom] = useState<string | null>(null);
   const selected = useFiles((s) => s.selectedIds);
@@ -1392,12 +1392,11 @@ export function NearbyPanel() {
       {!room ? (
         <div className="space-y-4">
           <p className="text-sm text-muted">
-            Two devices on this app join the same room code. Files travel peer-to-peer over WebRTC —
-            nothing is stored on a server.
+            Share this private invite outside the app. The relay holds encrypted signaling temporarily. Requires a server deployment.
           </p>
           <div className="rounded-lg bg-elevated p-4 text-center hairline">
             <p className="text-xs uppercase tracking-wider text-subtle">Your room</p>
-            <p className="font-display mt-1 text-2xl tracking-[0.3em] text-gold">{code}</p>
+            <p className="font-display mt-1 break-all text-sm text-gold">{code}</p>
           </div>
           <Button className="w-full" onClick={() => setRoom(`mm${code}`)}>
             Host this room
@@ -1410,7 +1409,7 @@ export function NearbyPanel() {
             />
             <Button
               variant="secondary"
-              onClick={() => join.trim() && setRoom(`mm${join.trim().toLowerCase()}`)}
+              onClick={() => /^[a-f0-9]{32}$/i.test(join.trim()) && setRoom(`mm${join.trim().toLowerCase()}`)}
             >
               Join
             </Button>
@@ -1423,7 +1422,7 @@ export function NearbyPanel() {
           fileIds={selected}
           onLeave={() => {
             setRoom(null);
-            setCode(Math.random().toString(36).slice(2, 8).toLowerCase());
+            setCode(crypto.randomUUID().replaceAll("-",""));
           }}
         />
       )}

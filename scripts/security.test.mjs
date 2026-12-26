@@ -1,16 +1,43 @@
-import {test} from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
-import {mkdtempSync,writeFileSync,rmSync} from "node:fs";
-import {tmpdir} from "node:os";
-import {spawnSync} from "node:child_process";
-test("reject production without credentials",async()=>{
-  const {requireProductionAuth}=await import("../src/lib/auth/production.ts");
-  assert.throws(()=>requireProductionAuth({NODE_ENV:"production"}),/GROK_AUTH_CLIENT_SECRET/);
+import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { spawnSync } from "node:child_process";
+test("reject production without credentials", async () => {
+  const { requireProductionAuth } = await import("../src/lib/auth/production.ts");
+  assert.throws(() => requireProductionAuth({ NODE_ENV: "production" }), /GROK_AUTH_CLIENT_SECRET/);
 });
-test("secret scan rejects planted credentials",()=>{
- const dir=mkdtempSync(tmpdir()+"/scan-");
- try {
- writeFileSync(dir+"/fixture","ab".repeat(32));
- assert.equal(spawnSync(process.execPath,["scripts/secret-scan.mjs",dir+"/fixture"]).status,1);
- } finally {rmSync(dir,{recursive:true})}
+test("secret scan rejects planted credentials", () => {
+  const dir = mkdtempSync(tmpdir() + "/scan-");
+  try {
+    writeFileSync(dir + "/fixture", "ab".repeat(32));
+    assert.equal(
+      spawnSync(process.execPath, ["scripts/secret-scan.mjs", dir + "/fixture"]).status,
+      1,
+    );
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+test("RTC relay authenticates senders, caps rooms and limits IPs", async () => {
+  const { handleSignaling } = await import("../src/lib/multiplayer/signaling.server.ts");
+  const post = (data, token = "") =>
+    handleSignaling(
+      new Request("https://test/api/rtc", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + token },
+        body: JSON.stringify(data),
+      }),
+    );
+  const room = "test",
+    join = () => post({ op: "join", room, name: "test" });
+  const a = await (await join()).json(),
+    b = await (await join()).json();
+  const signal = { op: "signal", room, to: a.id, from: b.id, kind: "ice", payload: "A".repeat(48) };
+  assert.equal((await post(signal, a.token)).status, 401);
+  assert.equal((await post(signal, b.token)).status, 200);
+  for (let i = 2; i < 8; i++) await join();
+  assert.equal((await join()).status, 409);
+  for (let i = 0; i < 600; i++) await handleSignaling(new Request("https://test/"));
+  assert.equal((await join()).status, 429);
 });

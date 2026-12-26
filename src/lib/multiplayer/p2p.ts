@@ -1,3 +1,4 @@
+import { roomKeys, seal, unseal } from "./sealed";
 /**
  * Full-mesh WebRTC rooms: one RTCPeerConnection per remote peer, signaled
  * through /api/rtc (see signaling.server.ts), game data flowing directly
@@ -107,6 +108,9 @@ export class P2PRoom {
   private everPolled = false;
   private lastPeersFingerprint = "";
 
+  private token = "";
+  private relay = "";
+  private key!: CryptoKey;
   constructor(opts: P2PRoomOptions) {
     this.opts = opts;
   }
@@ -138,10 +142,11 @@ export class P2PRoom {
     this.peers.clear();
     // Leaving the roster is the teardown broadcast: everyone's next poll
     // drops this peer and closes their side of the pair.
+    if (!this.token) return;
     void fetch("/api/rtc", {
       method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ op: "leave", room: this.opts.room, peer: this.opts.selfId }),
+      headers: { "content-type": "application/json", authorization: "Bearer " + this.token },
+      body: JSON.stringify({ op: "leave", room: this.relay, peer: this.opts.selfId }),
       keepalive: true,
     }).catch(() => {});
   }
@@ -186,13 +191,30 @@ export class P2PRoom {
   }
 
   private async pollOnce(): Promise<void> {
+    if (!this.token) {
+      const { room, key } = await roomKeys(this.opts.room);
+      this.key = key;
+      this.relay = room;
+      const res = await fetch("/api/rtc", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ op: "join", room, name: this.opts.name ?? "" }),
+      });
+      if (!res.ok) throw Error("Join failed " + res.status);
+      const session = await res.json();
+      this.opts.selfId = session.id;
+      this.token = session.token;
+    }
     const params = new URLSearchParams({
-      room: this.opts.room,
+      room: this.relay,
       peer: this.opts.selfId,
       name: this.opts.name ?? "",
       since: String(this.cursor),
     });
-    const res = await fetch(`/api/rtc?${params}`);
+    const res = await fetch(`/api/rtc?${params}`, {
+      headers: { authorization: "Bearer " + this.token },
+    });
+    if (res.status === 401) this.token = "";
     if (this.closed) return;
     if (!res.ok) throw new Error(`signaling poll failed: ${res.status}`);
     const body = (await res.json()) as RtcPollResponse;
@@ -205,7 +227,16 @@ export class P2PRoom {
     const roster = new Set(body.peers.map((p) => p.id));
     for (const sig of body.signals) {
       this.cursor = Math.max(this.cursor, sig.id);
-      await this.onSignal(sig.from, sig.kind, sig.payload, roster);
+      try {
+        await this.onSignal(
+          sig.from,
+          sig.kind,
+          await unseal(this.key, [sig.from, this.opts.selfId, sig.kind].join(":"), sig.payload),
+          roster,
+        );
+      } catch {
+        continue;
+      }
       if (this.closed) return;
     }
   }
@@ -450,14 +481,14 @@ export class P2PRoom {
       try {
         const res = await fetch("/api/rtc", {
           method: "POST",
-          headers: { "content-type": "application/json" },
+          headers: { "content-type": "application/json", authorization: "Bearer " + this.token },
           body: JSON.stringify({
             op: "signal",
-            room: this.opts.room,
+            room: this.relay,
             from: this.opts.selfId,
             to,
             kind,
-            payload,
+            payload: await seal(this.key, [this.opts.selfId, to, kind].join(":"), payload),
           }),
         });
         if (res.ok) return;
