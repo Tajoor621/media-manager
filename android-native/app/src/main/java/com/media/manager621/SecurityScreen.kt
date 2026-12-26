@@ -66,6 +66,15 @@ internal fun MainActivity.authenticateBiometric(onSuccess: () -> Unit) {
 internal fun MainActivity.showSecuritySettings() {
         if (!unlocked) { unlock(); return }
         layout("Security & app lock")
+        if (BuildConfig.FLAVOR == "full") {
+            note("Root mode requires an already rooted device and approval in your root manager. Only system image directories can be listed.")
+            button("Enable read-only root mode") {
+                AlertDialog.Builder(this).setTitle("Use an existing root grant?").setMessage("Read-only session. No installation, changes or private app data.").setNegativeButton("Cancel",null).setPositiveButton("Enable") { _,_ ->
+                    rootSession = true
+                    (Class.forName("com.media.manager621.RootBrowserImpl").getDeclaredConstructor().newInstance() as RootBrowser).showRoot(this,"/system")
+                }.show()
+            }
+        }
         note(runCatching { vault.status() }.getOrDefault(VaultPolicy.recovery))
         note(if (pin.lockEnabled) "App lock: enabled" else "App lock: off (default)")
         val preferences = getSharedPreferences("mm621-settings", android.content.Context.MODE_PRIVATE)
@@ -144,6 +153,7 @@ internal fun MainActivity.showSecuritySettings() {
 internal fun MainActivity.unlock() {
         if (!pin.lockEnabled) { unlocked = true; openHome(); return }
         unlocked = false
+        rootSession = false
         layout("Media Manager is locked")
         if (pin.configured) {
             val entry = passwordInput()

@@ -3,6 +3,8 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 android {
+    sourceSets.getByName("full").java.srcDir("src/online/java")
+    sourceSets.getByName("play").java.srcDir("src/online/java")
     namespace = "com.media.manager621"
     compileSdk = 36
     defaultConfig {

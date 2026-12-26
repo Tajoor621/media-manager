@@ -29,6 +29,7 @@ import java.util.concurrent.Executor
  * Protected Android folders are deliberately not bypassed.
  */
 class MainActivity : FragmentActivity() {
+    internal var rootSession = false
     internal lateinit var vault: Vault
     internal lateinit var pin: PinSecurity
     internal lateinit var rootLayout: LinearLayout
@@ -223,6 +224,7 @@ class MainActivity : FragmentActivity() {
         }
         if (!compact) rootLayout.addView(brandIcon, LinearLayout.LayoutParams(-1, (100 * resources.displayMetrics.density).toInt()))
         rootLayout.addView(header)
+        if (rootSession) rootLayout.addView(TextView(this).apply { text = "Root mode active · read-only system files · tap to end"; setTextColor(0xffffb080.toInt()); setOnClickListener { rootSession=false; showSecuritySettings() } })
         val scroll = ScrollView(this)
         content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         scroll.addView(content)
