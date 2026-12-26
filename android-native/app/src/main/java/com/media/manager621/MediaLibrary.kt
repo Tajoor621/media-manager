@@ -98,6 +98,9 @@ internal fun MainActivity.showMediaHome() {
     storageRefresh = { showMediaHome() }
     storageRows()
     button("Memory cards & approved folders") { showVolumes() }
+    if (BuildConfig.FLAVOR in listOf("full","play")) button("Network storage") {
+        (Class.forName("com.media.manager621.RemoteScreen").getDeclaredConstructor().newInstance() as OnlineStorage).show(this)
+    }
     note("Media permissions show allowed photos, videos and music. Select a folder for other files.")
     button("Photos") { showMediaFolders(MediaKind.PHOTOS) }
     button("Videos") { showMediaFolders(MediaKind.VIDEOS) }
