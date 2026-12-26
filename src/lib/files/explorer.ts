@@ -22,7 +22,7 @@ export function libraryIndex(nodes: FileNode[]) {
   return { children, size };
 }
 
-export function planNames(items: FileNode[], siblings: FileNode[], pattern: string) {
+export function planNames(items: FileNode[], siblings: FileNode[], pattern: string, find="", replace="") {
   const ids = new Set(items.map((n) => n.id));
   const used = new Set(siblings.filter((n) => !ids.has(n.id)).map((n) => n.name.toLowerCase()));
   return items.map((node, index) => {
@@ -30,7 +30,7 @@ export function planNames(items: FileNode[], siblings: FileNode[], pattern: stri
     const stem = dot > 0 ? node.name.slice(0, dot) : node.name;
     const base = pattern
       .replace(/\{name\}|\{n\}/g, (token) =>
-        token === "{name}" ? stem : String(index + 1).padStart(3, "0"),
+        token === "{name}" ? (find ? stem.replace(new RegExp(find,"g"),replace) : stem) : String(index + 1).padStart(3, "0"),
       )
       .trim();
     const name = base + node.name.slice(stem.length);

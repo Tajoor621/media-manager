@@ -50,3 +50,11 @@ test("reject duplicate, reserved and conflicting names", () => {
 test("APK packages use the archive viewer", () => {
   assert.equal(viewerKind("application/vnd.android.package-archive", "App.APK"), "archive");
 });
+
+import { readFileSync } from "node:fs";
+test("shared Android rename cases",()=>{
+  for (const row of readFileSync("android-native/app/src/test/resources/names.txt","utf8").trim().split("\n")){
+    const [name,p,expected] = row.split("|");
+    assert.equal(planNames([{...a,name}],[],p)[0].name,expected);
+  }
+});

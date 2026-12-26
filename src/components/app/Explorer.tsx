@@ -22,6 +22,8 @@ export function Explorer({ start, close }: { start: string; close: () => void })
   const [active, setActive] = useState(0);
   const [ids, select] = useState<string[]>([]);
   const [pattern, setPattern] = useState("{name}-{n}");
+  const [find,setFind]=useState(""), [replacement,setReplacement]=useState("");
+  const [undo,setUndo]=useState<ReturnType<typeof planNames>>([]);
   const [editing, edit] = useState(false);
   const [busy, setBusy] = useState(false);
   const [disk, setDisk] = useState(true);
@@ -32,7 +34,7 @@ export function Explorer({ start, close }: { start: string; close: () => void })
   let changes: typeof selected = [];
   let error = "";
   try {
-    changes = planNames(selected, children.get(source.id) ?? [], pattern);
+    changes = planNames(selected, children.get(source.id) ?? [], pattern,find,replacement);
   } catch (e) {
     error = (e as Error).message;
   }
@@ -49,7 +51,7 @@ export function Explorer({ start, close }: { start: string; close: () => void })
     setBusy(true);
     try {
       const store = useFiles.getState();
-      if (action === "rename") await store.renameBatch(changes);
+      if (action === "rename") { await store.renameBatch(changes); setUndo(selected); }
       else await store.paste(target.id, { mode: action, ids: selected.map((n) => n.id) });
       select([]);
       edit(false);
@@ -249,6 +251,7 @@ export function Explorer({ start, close }: { start: string; close: () => void })
           Save shortcuts
         </Button>
       </Modal>
+      {undo.length>0 && <Button onClick={()=>void useFiles.getState().renameBatch(undo).then(()=>setUndo([])).catch(e=>toast.error(String(e)))}>Undo rename</Button>}
       <Modal open={editing} onClose={() => edit(false)} title="Batch rename">
         <p className="mb-2 text-sm">
           Use {"{name}"} for the original name and {"{n}"} for numbering. Extensions stay unchanged.
@@ -258,6 +261,8 @@ export function Explorer({ start, close }: { start: string; close: () => void })
           value={pattern}
           onChange={(e) => setPattern(e.target.value)}
         />
+        <Input placeholder="Find in stem (regex)" value={find} onChange={e=>setFind(e.target.value)} />
+        <Input placeholder="Replace with" value={replacement} onChange={e=>setReplacement(e.target.value)} />
         <div className="my-3 max-h-48 overflow-auto break-all text-sm">
           {error ||
             changes.map((n) => (

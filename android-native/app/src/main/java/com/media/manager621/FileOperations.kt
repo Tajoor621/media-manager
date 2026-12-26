@@ -30,7 +30,7 @@ import com.media.manager621.core.files.FileSafety
 import com.media.manager621.core.files.SafFileRepository
 
 internal fun MainActivity.manageInternal(file: java.io.File, parent: java.io.File) {
-        val options = arrayOf("Details", "Rename", "Hide / unhide", "Copy to another folder", "Move to another folder", "Copy into this folder", "Create ZIP", "Extract ZIP", "Delete")
+        val options = arrayOf("Details", "Rename", "Hide / unhide", "Copy to another folder", "Move to another folder", "Copy into this folder", "Create ZIP", "Extract ZIP", "Delete", "Rename with pattern")
         AlertDialog.Builder(this).setTitle(file.name).setItems(options) { _, which ->
             when (which) {
                 0 -> showNativeDetails(file)
@@ -68,6 +68,7 @@ internal fun MainActivity.manageInternal(file: java.io.File, parent: java.io.Fil
                 6 -> createZip(file, parent)
                 7 -> if (file.isFile && file.extension.equals("zip", true)) extractZip(file, parent) else error("Select a ZIP file to extract")
                 8 -> confirmTrash(local=file)
+                9 -> renamePreview(listOf(file))
             }
         }.show()
     }

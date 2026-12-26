@@ -1,0 +1,3 @@
+photo.jpg|{name}-{n}|photo-001.jpg
+.env|{n}-{name}|001-.env
+a.b.c|{name}-x|a.b-x.c
