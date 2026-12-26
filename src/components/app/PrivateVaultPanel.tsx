@@ -78,6 +78,7 @@ export function PrivateVaultPanel() {
         <div className="space-y-2">
           <p className="text-sm">{configured === null ? "Checking vault…" : configured ? "Unlock vault" : "Create a private vault with a passphrase of at least 12 characters."}</p>
           <Input type="password" autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Vault passphrase" />
+          {configured === false && <label>Passphrase strength <meter min={0} max={4} value={Number(password.length>=12)+Number(password.length>=16)+Number(password.length>=20)+Number(new Set(password).size>=10)}/></label>}
           {configured === false && <Input type="password" autoComplete="off" value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="Confirm passphrase" />}
           <Button disabled={busy || configured === null || !password} onClick={() => void authenticate()}>
             {configured ? "Unlock Vault" : "Create encrypted Vault"}
