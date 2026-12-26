@@ -342,6 +342,11 @@ internal fun MainActivity.openFile(file: DocumentFile) {
 
 internal fun MainActivity.openFile(uri: Uri, name: String, mime: String, length: Long) {
         layout("Preview • $name")
+        if(uri.scheme=="file")button("Share"){sendFiles(listOf(java.io.File(requireNotNull(uri.path))))}
+        else if(uri.scheme=="content")button("Share"){
+            val send=Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM,uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            runCatching { startActivity(Intent.createChooser(send,"Share")) }.onFailure { error("Sharing unavailable") }
+        }
         if(uri.scheme=="file")button("Hex pages"){hex(java.io.File(requireNotNull(uri.path)))}
         button("← Back to files") { previewBack?.invoke() ?: openHome() }
         when {
