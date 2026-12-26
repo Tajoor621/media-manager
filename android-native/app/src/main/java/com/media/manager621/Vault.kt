@@ -63,10 +63,13 @@ class Vault(private val context: Context) {
     }
 
     fun import(uri: Uri, originalName: String, cipher: Cipher): String {
+        return importStream(requireNotNull(context.contentResolver.openInputStream(uri)),originalName,cipher)
+    }
+    fun importStream(stream:java.io.InputStream,originalName:String,cipher:Cipher):String {
         val safeName = originalName.replace(Regex("[^a-zA-Z0-9._-]"), "_").take(90)
         val file = File(root, "v2_${System.currentTimeMillis()}_${java.util.UUID.randomUUID()}_${safeName}.vault")
         try {
-            context.contentResolver.openInputStream(uri).use { input ->
+            stream.use { input ->
                 requireNotNull(input) { "Cannot read selected file" }
                 file.outputStream().use { output ->
                     // Header: magic (4 bytes), nonce length (1 byte), nonce, ciphertext and GCM tag.

@@ -32,12 +32,13 @@ internal fun MainActivity.showVault() {
         note("Vault entries are AES-256-GCM encrypted private copies. Originals remain on device. Hide/unhide is NOT encryption.")
         button("← Back to file manager") { openHome() }
         button("Import file into encrypted Vault") { vaultPicker.launch(arrayOf("*/*")) }
+        button("Restore passphrase backup · up to 12 MiB"){ importPicker.launch(arrayOf("*/*")) }
         readForScreen({ vault.list() }) { names ->
         for (name in names) {
             button("🔒 ${name.removeSuffix(".vault")}") {
                 AlertDialog.Builder(this).setTitle("Private encrypted file")
-                    .setItems(arrayOf("Show text preview (small UTF-8 files)", "Delete encrypted copy")) { _, which ->
-                        if (which == 0) {
+                    .setItems(arrayOf("Show text preview (small UTF-8 files)", "Delete encrypted copy","Export with passphrase · up to 12 MiB")) { _, which ->
+                        if(which==2){exportEntry=name;exportPicker.launch("entry.mm621")} else if (which == 0) {
                             authorizeVault(name) { cipher ->
                                 val text = vault.decryptToMemory(name,cipher).toString(Charsets.UTF_8)
                                 runOnUiThread {
@@ -98,4 +99,37 @@ private fun MainActivity.authorizeVault(name: String?, action: (javax.crypto.Cip
             }
         } catch (_: Exception) { runOnUiThread { if (!isDestroyed) error(VaultPolicy.recovery) } }
     }
+}
+
+internal fun MainActivity.portable(uri:Uri,name:String?){
+    val field=EditText(this).apply{inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD}
+    AlertDialog.Builder(this).setTitle("Backup passphrase · 12+ characters")
+        .setView(field).setNegativeButton("Cancel",null).setPositiveButton("Continue"){_,_->
+            val password=field.text.toString().toCharArray()
+            field.text.clear()
+            if(password.size<12){error("Use at least 12 characters");return@setPositiveButton}
+            authorizeVault(name){cipher->
+                if(name!=null){
+                    val plain=vault.decryptToMemory(name,cipher)
+                    val bytes=try{PortableVault.seal(plain,password)}finally{plain.fill(0)}
+                    requireNotNull(contentResolver.openOutputStream(uri,"wt")).use{it.write(bytes)}
+                }else{
+                    val data=requireNotNull(contentResolver.openInputStream(uri)).use {input->
+                        val out=java.io.ByteArrayOutputStream()
+                        val buf=ByteArray(65536)
+                        while(true){
+                            checkpoint()
+                            val n=input.read(buf)
+                            if(n<0)break
+                            require(out.size()+n<=PortableVault.LIMIT+52)
+                            out.write(buf,0,n)
+                        }
+                        out.toByteArray()
+                    }
+                    val plain=PortableVault.open(data,password)
+                    try{vault.importStream(plain.inputStream(),"restored",requireNotNull(cipher))}finally{plain.fill(0)}
+                }
+                runOnUiThread {if(unlocked && !isDestroyed){toast("Backup operation complete");showVault()}}
+            }
+        }.show()
 }

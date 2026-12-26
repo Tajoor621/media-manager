@@ -116,6 +116,14 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    internal var exportEntry:String?=null
+    internal val exportPicker=registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")){uri->
+        val name=exportEntry;exportEntry=null
+        if(uri!=null && name!=null && unlocked)portable(uri,name)
+    }
+    internal val importPicker=registerForActivityResult(ActivityResultContracts.OpenDocument()){uri->
+        if(uri!=null && unlocked)portable(uri,null)
+    }
     internal val vaultPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && unlocked) {
             importAuthenticated(uri)
