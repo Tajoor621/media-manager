@@ -23,6 +23,7 @@ jobs:
         with:
           node-version: "22"
           cache: npm
+      - run: node scripts/secret-scan.mjs
       - name: Install locked dependencies
         run: npm ci
       - name: TypeScript check
