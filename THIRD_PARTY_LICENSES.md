@@ -10,3 +10,5 @@
 - [Bouncy Castle bcprov-jdk18on 1.85.2](https://github.com/bcgit/bc-java) — [Bouncy Castle Licence](https://www.bouncycastle.org/licence.html).
 - [MBassador 1.3.2](https://github.com/bennidi/mbassador) and [SLF4J API 2.0.18](https://github.com/qos-ch/slf4j) — MIT.
 - [SSHJ 0.50.0](https://github.com/hierynomus/sshj) — Apache License 2.0. SLF4J and ASN One licenses above.
+- [Apache Commons Compress 1.28.0](https://github.com/apache/commons-compress), [Commons Lang 3.18.0](https://github.com/apache/commons-lang), [Commons Codec 1.19.0](https://github.com/apache/commons-codec) and [Commons IO 2.20.0](https://github.com/apache/commons-io) — Apache License 2.0.
+- [XZ for Java 1.13](https://github.com/tukaani-project/xz-java) — Zero-Clause BSD (0BSD).
