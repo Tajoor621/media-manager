@@ -5,7 +5,7 @@
  */
 import { securePage } from "./pages-policy.mjs";
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readdirSync, writeFileSync, readFileSync } from "node:fs";
+import { rmSync, cpSync, existsSync, mkdirSync, readdirSync, writeFileSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ensurePagesSeo, SITE_DESCRIPTION, SITE_TITLE } from "./pages-seo.mjs";
@@ -92,4 +92,5 @@ writeFileSync(indexPath, securePage(brandedHtml, process.env.COMPANION_ORIGINS))
 const sharePath = join(outDir,"share-target","index.html");
 if(existsSync(sharePath))writeFileSync(sharePath,securePage(readFileSync(sharePath,"utf8"),process.env.COMPANION_ORIGINS));
 writeFileSync(join(outDir, "404.html"), readFileSync(indexPath));
+if(process.env.ENABLE_VENDOR_PWA!=="1")rmSync(join(outDir,"__grok"),{recursive:true,force:true});
 console.log(`GitHub Pages static site written to ${outDir}`);
