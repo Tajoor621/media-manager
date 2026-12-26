@@ -55,7 +55,7 @@ class MainActivity : FragmentActivity() {
     internal var previewBack: (() -> Unit)? = null
     private var pendingExternalView = true
     internal val listingExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
-    internal var listingGeneration = 0
+    @Volatile internal var listingGeneration = 0
     internal val mediaThumbs by lazy { MediaThumbs(this) }
     internal var mediaRequestedBefore = false
     internal var requestedMediaKind = MediaKind.PHOTOS

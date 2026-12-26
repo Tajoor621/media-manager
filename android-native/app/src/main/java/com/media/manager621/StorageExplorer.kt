@@ -60,7 +60,7 @@ internal fun MainActivity.render() {
         note("Loading selected folder…")
         listingExecutor.execute {
             val children = try {
-                SafFileRepository(contentResolver).children(folder)
+                SafFileRepository(contentResolver).children(folder).map { Triple(it,it.name ?: "Unnamed",it.isDirectory) }
             } catch (e: Exception) {
                 Log.e("MM621", "SAF folder listing failed", e)
                 runOnUiThread { if (listingGeneration == generation && !isFinishing) error("Cannot list folder: ${e.message}") }
@@ -70,16 +70,16 @@ internal fun MainActivity.render() {
             runOnUiThread {
                 if (listingGeneration != generation || isFinishing || isDestroyed) return@runOnUiThread
                 note("${children.size} items. Tap a file to open; long-press to manage.")
-                lazyFiles(content,children) { item ->
-                text = (if (item.isDirectory) "📁 " else "📄 ") + (item.name ?: "Unnamed")
+                lazyFiles(content,children) { (item,name,directory) ->
+                text = (if (directory) "📁 " else "📄 ") + name
                 textSize = 17f
                 setTextColor(0xfff1e8d8.toInt())
                 setPadding(14, 17, 14, 17)
                 setOnClickListener {
-                    if (item.name?.startsWith(".mm-trash-") == true) restoreTrash(item.name!!) { original ->
+                    if (name.startsWith(".mm-trash-")) restoreTrash(name) { original ->
                         check(folder.findFile(original) == null && item.renameTo(original))
                         runOnUiThread { render() }
-                    } else if (item.isDirectory) { currentFolder = item; render() }
+                    } else if (directory) { currentFolder = item; render() }
                     else openFile(item)
                 }
                 setOnLongClickListener { manage(item); true }
@@ -171,11 +171,13 @@ internal fun MainActivity.browseInternal(directory: java.io.File) {
         content = filesView
         listingExecutor.execute {
             val children = try {
-                val entries = (folder.listFiles() ?: throw java.io.IOException("Folder unavailable"))
-                    .filter { (hidden || !it.name.startsWith(".")) && it.name.contains(filter, ignoreCase = true) &&
-                        !java.nio.file.Files.isSymbolicLink(it.toPath()) }
-                if (sizeSort) entries.sortedWith(compareByDescending<java.io.File> { it.isDirectory }.thenByDescending { it.length() })
-                else entries.sortedWith(compareByDescending<java.io.File> { it.isDirectory }.thenBy { it.name.lowercase() })
+                val entries = ArrayList<DiskRow>()
+                diskPages(folder, hidden, filter) { page ->
+                    if (generation != listingGeneration || isDestroyed) return@execute
+                    entries.addAll(page)
+                }
+                if (sizeSort) entries.sortedWith(compareByDescending<DiskRow> { it.directory }.thenByDescending { it.size })
+                else entries.sortedWith(compareByDescending<DiskRow> { it.directory }.thenBy { it.file.name.lowercase() })
             } catch (e: Exception) {
                 Log.e("MM621", "Internal storage listing failed", e)
                 runOnUiThread { if (listingGeneration == generation && !isFinishing) error("Storage access failed: ${e.message}") }
@@ -185,9 +187,10 @@ internal fun MainActivity.browseInternal(directory: java.io.File) {
             runOnUiThread {
                 if (listingGeneration != generation || isFinishing || isDestroyed) return@runOnUiThread
                 loading.text = "${children.size} items · Hold an item for actions"
-                lazyFiles(entriesView,children) { item ->
-                text = (if (item.isDirectory) "📁 " else "📄 ") + item.name +
-                    (if (item.isFile) " · ${formatSize(item.length())}" else "")
+                lazyFiles(entriesView,children) { row ->
+                val item = row.file
+                text = (if (row.directory) "📁 " else "📄 ") + item.name +
+                    (if (!row.directory) " · ${formatSize(row.size)}" else "")
                 textSize = 17f
                 setTextColor(0xfff1e8d8.toInt())
                 setPadding(14, 17, 14, 17)
@@ -195,7 +198,7 @@ internal fun MainActivity.browseInternal(directory: java.io.File) {
                     if (item.name.startsWith(".mm-trash-")) restoreTrash(item.name) { original ->
                         java.nio.file.Files.move(item.toPath(),java.io.File(folder,original).toPath())
                         runOnUiThread { browseInternal(folder) }
-                    } else if (item.isDirectory) browseInternal(item) else previewNativeFile(item)
+                    } else if (row.directory) browseInternal(item) else previewNativeFile(item)
                 }
                 setOnLongClickListener { manageInternal(item, folder); true }
                 }
