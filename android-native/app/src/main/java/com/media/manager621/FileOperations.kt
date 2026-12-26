@@ -323,25 +323,27 @@ internal fun MainActivity.openFile(uri: Uri, name: String, mime: String, length:
         button("← Back to files") { previewBack?.invoke() ?: openHome() }
         when {
             mime.startsWith("image/") -> {
-                try {
-                    contentResolver.openInputStream(uri).use { stream ->
+                val image = ImageView(this).apply { adjustViewBounds = true }
+                content.addView(image, LinearLayout.LayoutParams(-1,-2))
+                val target = resources.displayMetrics.let { maxOf(it.widthPixels,it.heightPixels).coerceIn(1,2048) }
+                val work = listingExecutor.submit {
+                    try {
                         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                        BitmapFactory.decodeStream(stream, null, bounds)
-                        val longest = maxOf(bounds.outWidth, bounds.outHeight)
-                        var sample = 1
-                        while (longest / sample > 2048) sample *= 2
-                        val bitmap = contentResolver.openInputStream(uri)?.use { source ->
-                            BitmapFactory.decodeStream(source, null, BitmapFactory.Options().apply { inSampleSize = sample })
-                        }
-                        requireNotNull(bitmap) { "Unsupported image format" }
-                        val image = ImageView(this).apply {
-                            setImageBitmap(bitmap)
-                            adjustViewBounds = true
-                            scaleType = ImageView.ScaleType.FIT_CENTER
-                        }
-                        content.addView(image, LinearLayout.LayoutParams(-1, -2))
+                        contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it,null,bounds) }
+                        if (Thread.currentThread().isInterrupted) return@submit
+                        val options = BitmapFactory.Options().apply { inSampleSize = imageSample(bounds.outWidth,bounds.outHeight,target) }
+                        val bitmap = requireNotNull(contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it,null,options) })
+                        runOnUiThread { if (image.isAttachedToWindow) image.setImageBitmap(bitmap) else bitmap.recycle() }
+                    } catch (_: OutOfMemoryError) {
+                        runOnUiThread { if (image.isAttachedToWindow) error("Image too large to preview safely.") }
+                    } catch (_: Exception) {
+                        runOnUiThread { if (image.isAttachedToWindow) error("Cannot preview this image.") }
                     }
-                } catch (e: Exception) { error("Image preview failed: ${e.message}") }
+                }
+                image.addOnAttachStateChangeListener(object : android.view.View.OnAttachStateChangeListener {
+                    override fun onViewAttachedToWindow(v: android.view.View) {}
+                    override fun onViewDetachedFromWindow(v: android.view.View) { work.cancel(true) }
+                })
             }
             mime.startsWith("video/") -> {
                 val video = VideoView(this).apply {
