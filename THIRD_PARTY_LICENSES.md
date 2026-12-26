@@ -6,3 +6,6 @@
 - [Comlink 4.4.2](https://github.com/GoogleChromeLabs/comlink) — Apache License 2.0.
 - [AndroidX Test Runner 1.6.2 and AndroidX Test JUnit extension 1.2.1](https://github.com/android/android-test) — Apache License 2.0 (Android instrumentation only).
 - [Apache Commons Net 3.13.0](https://github.com/apache/commons-net) and [Commons IO 2.21.0](https://github.com/apache/commons-io) — Apache License 2.0. Full and play only.
+- [SMBJ 0.15.0](https://github.com/hierynomus/smbj) and [ASN One 0.6.0/0.8.0](https://github.com/hierynomus/asn-one) — Apache License 2.0.
+- [Bouncy Castle bcprov-jdk18on 1.85.2](https://github.com/bcgit/bc-java) — [Bouncy Castle Licence](https://www.bouncycastle.org/licence.html).
+- [MBassador 1.3.2](https://github.com/bennidi/mbassador) and [SLF4J API 2.0.18](https://github.com/qos-ch/slf4j) — MIT.

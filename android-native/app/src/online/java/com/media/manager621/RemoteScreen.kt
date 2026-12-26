@@ -15,7 +15,7 @@ import org.json.JSONArray
 
 internal data class Remote(val protocol:String,val host:String,val port:Int,val user:String,val password:String,val path:String)
 internal data class RemoteRow(val name:String,val directory:Boolean,val size:Long)
-private val protocols = arrayOf("FTPS","FTP")
+private val protocols = arrayOf("FTPS","FTP","SMB")
 private object Credentials {
     private const val alias = "mm-remote-accounts"
     @Synchronized private fun key(): SecretKey {
@@ -69,11 +69,11 @@ internal class RemoteScreen : OnlineStorage {
             val port=field("Port (optional)")
             val user=field("Username")
             val password=field("Password").apply { inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD }
-            val path=field("Starting folder")
+            val path=field("Starting folder (SMB requires share name)")
             AlertDialog.Builder(this).setTitle("Save connection").setView(ScrollView(this).apply {addView(fields)})
                 .setNegativeButton("Cancel",null).setPositiveButton("Save") { _,_ ->
                     val protocol=type.selectedItem.toString()
-                    val number=port.text.toString().ifBlank { "21" }.toIntOrNull()
+                    val number=port.text.toString().ifBlank { if(protocol=="SMB") "445" else "21" }.toIntOrNull()
                     val address=host.text.toString().trim()
                     val login=user.text.toString()
                     val secret=password.text.toString()
@@ -106,6 +106,7 @@ internal class RemoteScreen : OnlineStorage {
     }
 
     private fun list(remote:Remote,path:String):List<RemoteRow> {
+        if(remote.protocol=="SMB") return smbRows(remote,path)
         val client = if(remote.protocol=="FTPS") FTPSClient(false,SSLContext.getDefault()).apply {
             setEndpointCheckingEnabled(true)
         } else FTPClient()
