@@ -46,6 +46,7 @@ internal class RemoteScreen : OnlineStorage {
         if (!unlocked) return@with
         layout("Network storage",compact=true)
         button("Back to storage") { showMediaHome() }
+        button("DLNA · HTTPS device description") { textDialog("Device description URL") { mediaServer(it) } }
         val store = getSharedPreferences("remote-servers",0)
         for ((id,value) in store.all) {
             if(value !is String)continue
