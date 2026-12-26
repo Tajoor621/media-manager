@@ -34,13 +34,6 @@ internal fun MainActivity.storageLocations(): List<StorageLocation> {
             dir, volume.uuid, volume.isPrimary, volume.state == Environment.MEDIA_MOUNTED_READ_ONLY
         )
     }.toMutableList()
-    // Some OEMs expose a second emulated storage tree outside StorageManager.
-    val extra = File("/storage/emulated/95")
-    if (hasAllFilesAccess() && locations.none { it.directory == extra } &&
-        extra.isDirectory && extra.canRead() && extra.canExecute() &&
-        runCatching { extra.canonicalFile == extra }.getOrDefault(false)) {
-        locations.add(StorageLocation("Shared storage · 95", extra, null, false, !extra.canWrite()))
-    }
     return locations
 }
 

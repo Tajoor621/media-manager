@@ -41,3 +41,10 @@ test("RTC relay authenticates senders, caps rooms and limits IPs", async () => {
   for (let i = 0; i < 600; i++) await handleSignaling(new Request("https://test/"));
   assert.equal((await join()).status, 429);
 });
+
+test("Android volume discovery uses platform inventory",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const src=readFileSync("android-native/app/src/main/java/com/media/manager621/StorageLocations.kt","utf8");
+ assert.match(src,/manager\?\.storageVolumes/);
+ assert.doesNotMatch(src,/\/storage\/|\/mnt\//);
+});

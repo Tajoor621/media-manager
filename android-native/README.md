@@ -43,7 +43,7 @@ Use Android Studio (JDK 17, Android SDK 35), open `android-native/`, sync Gradle
 
 ## Native navigation update (X-plore-style goal)
 
-On Android 11+ in standard, FOSS or system builds, tap **Internal shared storage**, enable **Allow access to manage all files**, then return to the app. The native explorer opens automatically. Disable **Open file explorer on launch** in Security settings to start on Storage & media instead. Mounted cards and readable shared storage appear above the current folder. A secondary path such as `/storage/emulated/95` is shown only when Android exposes it to this profile. Media permissions alone show the granted categories grouped by volume. For the Play build or a restricted card, approve a folder in the system picker.
+On Android 11+ in standard, FOSS or system builds, tap **Internal shared storage**, enable **Allow access to manage all files**, then return to the app. The native explorer opens automatically. Disable **Open file explorer on launch** in Security settings to start on Storage & media instead. Mounted cards and readable shared storage appear above the current folder. Only volumes reported by StorageManager and explicitly approved trees are listed. Media permissions alone show the granted categories grouped by volume. For the Play build or a restricted card, approve a folder in the system picker.
 
 The installed-apps view shows **launchable apps visible to Android's package manager**, not every system package. It links to Android App Info without accessing other apps' private data. Android continues to protect certain directories even after All files access is granted.
 
