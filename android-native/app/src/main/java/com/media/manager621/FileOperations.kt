@@ -66,12 +66,7 @@ internal fun MainActivity.manageInternal(file: java.io.File, parent: java.io.Fil
                 }
                 6 -> createZip(file, parent)
                 7 -> if (file.isFile && file.extension.equals("zip", true)) extractZip(file, parent) else error("Select a ZIP file to extract")
-                8 -> AlertDialog.Builder(this).setTitle("Delete permanently?")
-                    .setMessage("This removes the selected file or empty folder from device storage.")
-                    .setNegativeButton("Cancel", null)
-                    .setPositiveButton("Delete") { _, _ ->
-                        if (file.delete()) browseInternal(parent) else error("Delete denied; nonempty folders cannot be deleted here")
-                    }.show()
+                8 -> confirmTrash(local=file)
             }
         }.show()
     }
@@ -269,12 +264,7 @@ internal fun MainActivity.manage(file: DocumentFile) {
                     val name = file.name ?: return@setItems
                     rename(file, if (name.startsWith(".")) name.removePrefix(".") else ".$name")
                 }
-                "Delete" -> AlertDialog.Builder(this).setTitle("Delete file?")
-                    .setMessage("This may permanently delete the selected item from device storage.")
-                    .setNegativeButton("Cancel", null)
-                    .setPositiveButton("Delete") { _, _ ->
-                        if (file.delete()) render() else error("Android denied deletion")
-                    }.show()
+                "Delete" -> confirmTrash(document=file)
                 "Copy to another folder", "Move to another folder" -> {
                     pendingSafTransfer = file to (actions[which] == "Move to another folder")
                     transferPicker.launch(null)

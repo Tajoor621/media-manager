@@ -76,7 +76,10 @@ internal fun MainActivity.render() {
                 setTextColor(0xfff1e8d8.toInt())
                 setPadding(14, 17, 14, 17)
                 setOnClickListener {
-                    if (item.isDirectory) { currentFolder = item; render() }
+                    if (item.name?.startsWith(".mm-trash-") == true) restoreTrash(item.name!!) { original ->
+                        check(folder.findFile(original) == null && item.renameTo(original))
+                        runOnUiThread { render() }
+                    } else if (item.isDirectory) { currentFolder = item; render() }
                     else openFile(item)
                 }
                 setOnLongClickListener { manage(item); true }
@@ -170,7 +173,10 @@ internal fun MainActivity.browseInternal(directory: java.io.File) {
                 setTextColor(0xfff1e8d8.toInt())
                 setPadding(14, 17, 14, 17)
                 setOnClickListener {
-                    if (item.isDirectory) browseInternal(item) else previewNativeFile(item)
+                    if (item.name.startsWith(".mm-trash-")) restoreTrash(item.name) { original ->
+                        java.nio.file.Files.move(item.toPath(),java.io.File(folder,original).toPath())
+                        runOnUiThread { browseInternal(folder) }
+                    } else if (item.isDirectory) browseInternal(item) else previewNativeFile(item)
                 }
                 setOnLongClickListener { manageInternal(item, folder); true }
                 }
