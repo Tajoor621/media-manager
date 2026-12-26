@@ -5,7 +5,7 @@ import { mimeFromName } from "@/lib/files/mime";
 import { useFiles } from "@/lib/files/store";
 
 type Item = { name: string; folder: boolean; size: number };
-type Connection = { base: string; key: string; git: boolean };
+type Connection = { ref?:string; base: string; key: string; git: boolean };
 const limit = 256 * 1024 * 1024;
 
 async function request(
@@ -16,7 +16,7 @@ async function request(
   file?: File,
 ) {
   const url = c.git
-    ? c.base + path.split("/").map(encodeURIComponent).join("/")
+    ? c.base + path.split("/").map(encodeURIComponent).join("/") + (c.ref?"?ref="+encodeURIComponent(c.ref):"")
     : c.base + (folder ? "/list" : "/file") + "?path=" + encodeURIComponent(path);
   const headers: Record<string, string> = {};
   if (c.git && !folder) headers.Accept = "application/vnd.github.raw+json";
@@ -65,6 +65,7 @@ export function Network() {
 
 function Browser() {
   const [git, setGit] = useState(false);
+  const [branch,setBranch]=useState("");
   const [address, setAddress] = useState("http://127.0.0.1:8792");
   const [key, setKey] = useState("");
   const [connection, setConnection] = useState<Connection>();
@@ -135,7 +136,7 @@ function Browser() {
         if (!key.trim()) throw Error("Enter the companion session key.");
         base = url.origin;
       }
-      await browse({ base, key: git ? "" : key.trim(), git }, "", signal);
+      await browse({ base, ref:branch.trim(), key: git ? "" : key.trim(), git }, "", signal);
     });
   }
   const join = (name: string) => (path ? path + "/" + name : name);
@@ -192,6 +193,7 @@ function Browser() {
             onChange={(e) => setAddress(e.target.value)}
             required
           />
+          {git && <Input aria-label="Branch" placeholder="Branch or commit (optional)" value={branch} onChange={e=>setBranch(e.target.value)} />}
           {!git && (
             <Input
               type="password"
