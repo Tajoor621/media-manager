@@ -92,8 +92,11 @@ class MediaServer:
                         fields = res.get("protocolInfo", "").split(":")
                         if len(fields) > 2:
                             name += mimetypes.guess_extension(fields[2]) or ""
-                if name in names:
-                    name = f"{len(result)} - {name}"
+                original = name
+                suffix = 1
+                while name in names:
+                    suffix += 1
+                    name = f"{suffix} - {original}"
                 names.add(name)
                 self.locations[path + "/" + name if path else name] = location
                 result.append(dict(name=name, folder=folder, size=size))

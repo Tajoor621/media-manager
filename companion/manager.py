@@ -1,5 +1,10 @@
 """Media Manager companion. Only expose an explicitly selected folder."""
 import argparse
+import os
+import shutil
+import io
+import stat
+from contextlib import contextmanager
 from dlna import MediaServer
 import hmac
 import ipaddress
@@ -23,6 +28,22 @@ def parts(path):
     return names
 
 
+def valid_origin(origin):
+    try:
+        url = urlsplit(origin)
+        return bool(url.hostname and re.fullmatch(r"[A-Za-z0-9.-]+|::1",url.hostname)
+                    and not url.username and "@" not in url.netloc and url.netloc[-1] != ":"
+                    and url.port != 0 and origin == f"{url.scheme}://{url.netloc}"
+                    and (url.scheme == "https" or (url.scheme == "http" and
+                         url.hostname in ("localhost", "127.0.0.1", "::1"))))
+    except ValueError:
+        return False
+
+
+class MissingRclone(Exception):
+    pass
+
+
 class Share:
     def __init__(self, root, writable=False):
         self.token = secrets.token_urlsafe(32)
@@ -30,7 +51,7 @@ class Share:
         self.local = None
         if re.match(r"^[\w.-]+:", root) and not Path(root).is_absolute():
             remote, folder = root.split(":", 1)
-            if remote + ":" not in self.run("listremotes").decode().splitlines():
+            if shutil.which("rclone") and remote + ":" not in self.run("listremotes").decode().splitlines():
                 raise ValueError("Configure the remote with rclone config first")
             self.root = remote + ":" + folder.rstrip("/") + ("/" if folder else "")
         else:
@@ -40,6 +61,8 @@ class Share:
             self.root = str(self.local) + "/"
 
     def run(self, *args, **options):
+        if not shutil.which("rclone"):
+            raise MissingRclone
         return subprocess.run(["rclone", *args], stdout=subprocess.PIPE, check=True,
                               timeout=180, **options).stdout
 
@@ -53,32 +76,98 @@ class Share:
                     raise ValueError("Outside share")
         return self.root + "/".join(names)
 
+    @contextmanager
+    def directory(self, path):
+        target = self.target(path)
+        if os.open not in os.supports_dir_fd or not hasattr(os,"O_NOFOLLOW"):
+            yield Path(target)
+            return
+        flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+        fd = os.open(self.local, flags)
+        try:
+            for name in parts(path):
+                child = os.open(name, flags, dir_fd=fd)
+                os.close(fd)
+                fd = child
+            yield fd
+        finally:
+            os.close(fd)
+
     def listing(self, path):
+        if self.local:
+            with self.directory(path) as directory:
+                with os.scandir(directory) as entries:
+                    return [dict(name=e.name, folder=e.is_dir(follow_symlinks=False),
+                                 size=e.stat(follow_symlinks=False).st_size)
+                            for e in entries if e.is_file(follow_symlinks=False)
+                            or e.is_dir(follow_symlinks=False)]
         records = json.loads(self.run("lsjson", "--no-modtime", "--no-mimetype",
                                       "--skip-links", "--sftp-skip-links", "--", self.target(path)))
         return [dict(name=r["Name"], folder=r["IsDir"], size=r["Size"]) for r in records]
 
     def read(self, path):
-        data = self.run("cat", "--count", str(LIMIT + 1), "--", self.target(path))
+        if self.local:
+            self.target(path)
+            parent, _, name = path.rpartition("/")
+            with self.directory(parent) as directory:
+                fd = os.open(name if isinstance(directory,int) else directory / name,
+                             os.O_RDONLY | getattr(os,"O_NOFOLLOW",0) | getattr(os,"O_NONBLOCK",0),
+                             dir_fd=directory if isinstance(directory,int) else None)
+                with os.fdopen(fd,"rb") as stream:
+                    if not stat.S_ISREG(os.fstat(fd).st_mode):
+                        raise ValueError("Regular files only")
+                    data = stream.read(LIMIT+1)
+        else:
+            data = self.run("cat", "--count", str(LIMIT + 1), "--", self.target(path))
         if len(data) > LIMIT:
             raise ValueError("File too large")
         return data
 
     def write(self, path, data):
-        if not self.writable or not parts(path):
-            raise ValueError("Read only")
+        self.upload(path, io.BytesIO(data), len(data))
+
+    def upload(self, path, stream, length):
+        if not self.writable or not parts(path) or not 0 <= length <= LIMIT:
+            raise ValueError("Invalid upload")
         dest = self.target(path)
-        if self.local:
-            with open(dest, "xb") as output:
+        def receive(output):
+            remaining = length
+            while remaining:
+                data = stream.read(min(65536,remaining))
+                if not data:
+                    raise ValueError("Truncated upload")
                 output.write(data)
+                remaining -= len(data)
+            output.flush()
+            os.fsync(output.fileno())
+        if self.local:
+            parent, _, name = path.rpartition("/")
+            with self.directory(parent) as directory:
+                temporary = ".upload-" + secrets.token_hex(16)
+                fd = directory if isinstance(directory,int) else None
+                if fd is None:
+                    temporary = directory / temporary
+                    name = directory / name
+                handle = os.open(temporary,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600,dir_fd=fd)
+                try:
+                    with os.fdopen(handle,"wb") as output:
+                        receive(output)
+                    os.link(temporary,name,src_dir_fd=fd,dst_dir_fd=fd)
+                finally:
+                    os.unlink(temporary,dir_fd=fd)
         else:
+            if not shutil.which("rclone"):
+                raise MissingRclone
             with tempfile.TemporaryDirectory() as tmp:
                 file = Path(tmp) / "upload"
-                file.write_bytes(data)
+                with file.open("xb") as output:
+                    receive(output)
                 self.run("copyto", "--immutable", "--", str(file), dest)
 
 
 class Handler(BaseHTTPRequestHandler):
+    timeout = 30
+
     def log_message(self, *args):
         pass  # Keep filenames out of access logs.
 
@@ -117,15 +206,14 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply(403)
                 if not 0 <= length <= LIMIT:
                     return self.reply(413)
-                data = self.rfile.read(length)
-                if len(data) != length:
-                    return self.reply(400)
-                share.write(path, data)
+                share.upload(path,self.rfile,length)
                 return self.reply(201)
             parent, _, name = path.rpartition("/")
             if not any(e["name"] == name and not e["folder"] for e in share.listing(parent)):
                 return self.reply(404)
             return self.reply(200, share.read(path), "application/octet-stream")
+        except MissingRclone:
+            self.reply(503,b'{"error":"rclone is missing. Install rclone for remote shares."}')
         except FileExistsError:
             self.reply(409)
         except (ValueError, OSError, subprocess.SubprocessError):
@@ -153,7 +241,7 @@ def main():
         raise SystemExit(subprocess.call(["ssh", "-o", "StrictHostKeyChecking=ask", "--", args.root]))
     if not ipaddress.ip_address(args.bind).is_loopback and not (args.cert and args.key):
         parser.error("LAN sharing requires --cert and --key")
-    if args.origin == "*":
+    if not valid_origin(args.origin):
         parser.error("Choose a single trusted web origin")
     if args.dlna and args.upload:
         parser.error("DLNA is read only")

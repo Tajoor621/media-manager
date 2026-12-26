@@ -26,6 +26,8 @@ jobs:
       - run: node scripts/secret-scan.mjs
       - name: Install locked dependencies
         run: npm ci
+      - run: sudo apt-get update && sudo apt-get install -y rclone
+      - run: python3 -m unittest discover -s companion -v
       - name: TypeScript check
         run: npm run typecheck
       - name: Unit tests

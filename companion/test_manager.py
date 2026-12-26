@@ -44,6 +44,15 @@ class SharingTests(unittest.TestCase):
         self.assertEqual(self.request(url, b"replacement")[0], 409)
         self.assertEqual(self.request(url), (200, b"new"))
 
+    def test_missing_remote_only(self):
+        from unittest.mock import patch
+        with patch("shutil.which", return_value=None):
+            self.assertEqual(self.request("/list")[0],200)
+            self.server.share = Share("example:")
+            status, body = self.request("/list")
+            self.assertEqual(status,503)
+            self.assertIn(b"rclone is missing",body)
+
     def test_path_boundaries(self):
         (self.root / "link").symlink_to(self.root.parent)
         self.server.share.writable = True
@@ -83,3 +92,21 @@ class RemoteTests(unittest.TestCase):
                 share.write("file.txt", b"test transfer")
                 self.assertEqual(share.listing("")[0]["name"], "file.txt")
                 self.assertEqual(share.read("file.txt"), b"test transfer")
+
+
+class SafetyTests(unittest.TestCase):
+    def test_origins_and_timeout(self):
+        from manager import valid_origin
+        self.assertEqual(Handler.timeout,30)
+        for origin in ["https://example.org","http://localhost:8080","http://[::1]"]:
+            self.assertTrue(valid_origin(origin))
+        for origin in ["http://example.org","https://user@example.org","https://example.org/foo","*"]:
+            self.assertFalse(valid_origin(origin))
+
+    def test_incomplete(self):
+        import io
+        with tempfile.TemporaryDirectory() as tmp:
+            share = Share(tmp,True)
+            with self.assertRaises(ValueError):
+                share.upload("file",io.BytesIO(b"x"),10)
+            self.assertEqual(share.listing(""),[])
