@@ -8,7 +8,7 @@
 - **External opening.** The exported launcher handles narrow `ACTION_VIEW` content URI intents for supported image, audio, video, and plain text types. Unknown schemes are rejected. The app does not claim PDF, archive, or arbitrary network URL handling yet.
 - **Name/path validation.** `core:files` validates leaf names and root boundaries; a unit test covers traversal and malformed names. Android content providers remain responsible for enforcing their own grants.
 - **App lock and vault.** The app lock is optional and off by default; new passwords require 6–64 characters and at least two distinct characters. Vault uses Android Keystore AES-GCM encrypted copies. A lock-screen password is not the vault encryption key. Clearing app data can permanently destroy vault keys.
-- **Network.** The core build excludes Internet and broad storage. Full and play declare Internet. Cleartext remains disabled.
+- **Network.** The core build excludes Internet and broad storage. Full and play declare Internet. Android network security configuration disallows cleartext HTTP. Raw FTP sockets can still send credentials and files in plaintext. Prefer FTPS or SFTP. Full also offers temporary HTTPS sharing. Compare the certificate fingerprint on both devices before pairing and stop sharing when finished.
 - **Components.** The launcher is exported for Android launch and content VIEW intents. The FileProvider is not exported. No unnecessary boot, tile, receiver, or foreground service entries are declared.
 - **Privacy.** Diagnostic logs should not include file paths, file contents, tokens, passwords, or encryption keys. Review Logcat output before sharing it.
 
@@ -17,13 +17,13 @@
 | Flavor | Broad storage declaration | Ads/analytics/billing | Status |
 | --- | --- | --- | --- |
 | `core` | No | None | Offline scoped storage |
-| `full` | Optional special access | None | Network permission |
+| `full` | Optional special access | None | Network clients, timed sharing and opt-in read-only root listing |
 | `standard` | Optional special access | None | Phase 1 |
 | `foss` | Optional special access | None | Phase 1 |
-| `play` | No | None | Phase 1 policy-friendly baseline; not a Play release |
+| `play` | No | None | Scoped access and network clients, pending policy review |
 | `system` | Optional special access | None | Placeholder for later privileged work; no privileged permissions yet |
 
-These are build-time distribution boundaries, not complete commercial integrations. No Google or Amazon SDK is included in any flavor.
+These are build-time distribution boundaries, not complete commercial integrations. Review transitive dependencies before distribution.
 
 ## Reporting security issues
 
@@ -31,7 +31,7 @@ Do not post passwords, encryption keys, private paths, or personal files in publ
 
 ## Limitations
 
-Remaining work includes durable restartable transfers, centralized trash, network sharing, comprehensive external viewers, backups, sync, or privileged shell execution. Archive operations and some legacy file actions still need further reliability and lifecycle testing. Do not treat the alpha vault as your only backup.
+Remaining work includes durable restartable transfers, provider-wide trash, live transport testing, comprehensive external viewers and sync. Portable backups cover individual vault entries up to 12 MiB. Full only lists selected system directories in root mode. Archive operations and some legacy file actions still need further reliability and lifecycle testing. Do not treat the alpha vault as your only backup.
 
 ## Media library permissions (hardening branch)
 

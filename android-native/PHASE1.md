@@ -1,3 +1,5 @@
+> Historical phase checklist. See [current platform conditions](../docs/FEATURE-MATRIX.md) for the later direct-storage, network and viewer additions.
+
 # Phase 1 — scope, acceptance and review
 
 ## Implemented
