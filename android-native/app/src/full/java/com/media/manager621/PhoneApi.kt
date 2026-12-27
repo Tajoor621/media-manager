@@ -51,16 +51,19 @@ internal fun servePhone(socket:Socket,session:Pairing,share:HostRequest) {
     val root=share.folder
     if(root.canonicalFile!=root || !root.isDirectory)return reply(403)
     val name=url.getQueryParameter("path").orEmpty()
-    if(method=="GET" && url.path=="/list" && name.isEmpty()){
+    val file=runCatching {shareTarget(root,name)}.getOrElse{return reply(403)}
+    if(method=="GET" && url.path=="/list"){
+        if(!file.isDirectory)return reply(404)
         val entries=JSONArray()
-        diskPages(root,false,"") { rows -> rows.filter{ !it.directory && it.file.isFile }.forEach {
+        diskPages(file,false,"") { rows -> rows.filter{ it.directory || it.file.isFile }.forEach {
             require(entries.length()<10000)
-            entries.put(JSONObject().put("name",it.file.name).put("size",it.size).put("folder",false))
+            entries.put(JSONObject().put("name",it.file.name).put("size",it.size).put("folder",it.directory))
         }}
         return reply(200,JSONObject().put("entries",entries).put("writable",share.write).toString())
     }
-    if(url.path!="/file" || !remoteLeaf(name) || name.startsWith("."))return reply(400)
-    val file=root.resolve(name)
+    if(url.path!="/file" || name.isEmpty())return reply(400)
+    val parent=file.parentFile ?: return reply(400)
+    if(!parent.isDirectory)return reply(404)
     if(method=="GET"){
         if(!file.isFile || file.canonicalFile!=file)return reply(404)
         Files.newInputStream(file.toPath(),LinkOption.NOFOLLOW_LINKS).use { stream ->
@@ -71,7 +74,7 @@ internal fun servePhone(socket:Socket,session:Pairing,share:HostRequest) {
         val length=headers["content-length"]?.toLongOrNull() ?: return reply(400)
         if(length !in 0..268435456L)return reply(413)
         if(file.exists())return reply(409)
-        val tmp=Files.createTempFile(root.toPath(),".phone-",".part")
+        val tmp=Files.createTempFile(parent.toPath(),".phone-",".part")
         try {
             Files.newOutputStream(tmp,StandardOpenOption.WRITE,LinkOption.NOFOLLOW_LINKS).use { dest ->
                 var left=length
@@ -85,6 +88,7 @@ internal fun servePhone(socket:Socket,session:Pairing,share:HostRequest) {
                 }
             }
             checkpoint()
+            require(shareTarget(root,name)==file && !Files.isSymbolicLink(tmp))
             Files.move(tmp,file.toPath())
             reply(201)
         } finally { Files.deleteIfExists(tmp) }

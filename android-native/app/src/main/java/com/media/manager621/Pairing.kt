@@ -19,3 +19,19 @@ internal class Pairing(private val code:String) {
     }
 }
 internal interface PhoneHost { fun offer(activity:MainActivity,folder:java.io.File) }
+
+/** Limit the phone API to visible descendants of the folder chosen for this session. */
+internal fun shareTarget(root:java.io.File,relative:String):java.io.File {
+    require(root.isDirectory && root.canonicalFile==root)
+    if(relative.isEmpty())return root
+    val segments=relative.split('/')
+    require(segments.size<=64)
+    var target=root
+    segments.forEach { part ->
+        require(remoteLeaf(part) && !part.startsWith("."))
+        target=target.resolve(part)
+        require(!java.nio.file.Files.isSymbolicLink(target.toPath()))
+    }
+    require(target.canonicalFile==target)
+    return target
+}
