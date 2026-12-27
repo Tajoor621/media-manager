@@ -21,7 +21,7 @@ class HostSetup:PhoneHost {
             button("Share folder over HTTPS") {
                 val write=CheckBox(this).apply { text="Allow new files for this session" }
                 AlertDialog.Builder(this).setTitle("Share ${folder.path} for 10 minutes?")
-                    .setMessage("Use a trusted private network. Compare the certificate fingerprint before pairing. Stop from the notification.")
+                    .setMessage("Includes visible subfolders. Use a trusted private network. Compare the certificate fingerprint before pairing. Stop from the notification.")
                     .setView(write).setNegativeButton("Cancel",null).setPositiveButton("Start"){_,_ ->
                         val id=java.util.UUID.randomUUID().toString()
                         requests[id]=HostRequest(folder,write.isChecked){ url,fp,pin ->
