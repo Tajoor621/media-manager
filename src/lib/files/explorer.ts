@@ -41,3 +41,18 @@ export function planNames(items: FileNode[], siblings: FileNode[], pattern: stri
     return { ...node, name };
   });
 }
+
+export function undoNames(before: FileNode[], after: FileNode[], current: FileNode[]) {
+  const byId = new Map(current.map(node => [node.id, node]));
+  const changed = new Set(before.map(node => node.id));
+  const occupied = new Set(current.filter(node => !changed.has(node.id))
+    .map(node => JSON.stringify([node.parentId, node.name.toLowerCase()])));
+  return before.map((original, i) => {
+    const live = byId.get(original.id);
+    if (!live || live.parentId !== original.parentId || live.name !== after[i]?.name)
+      throw Error("An item moved, changed name or was removed. Undo cancelled.");
+    if (occupied.has(JSON.stringify([live.parentId, original.name.toLowerCase()])))
+      throw Error("Original name is already in use: " + original.name);
+    return { ...live, name: original.name };
+  });
+}

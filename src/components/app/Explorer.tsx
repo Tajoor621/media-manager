@@ -3,7 +3,7 @@ import { ArrowUp, Folder, File, ArrowLeftRight } from "lucide-react";
 import { toast } from "sonner";
 import { Button, Input, Modal } from "@/components/ui";
 import { useFiles } from "@/lib/files/store";
-import { libraryIndex, planNames } from "@/lib/files/explorer";
+import { libraryIndex, planNames, undoNames } from "@/lib/files/explorer";
 import { FOLDER_IDS, ROOT_ID } from "@/lib/files/types";
 import { formatBytes } from "@/lib/files/format";
 
@@ -23,7 +23,7 @@ export function Explorer({ start, close }: { start: string; close: () => void })
   const [ids, select] = useState<string[]>([]);
   const [pattern, setPattern] = useState("{name}-{n}");
   const [find,setFind]=useState(""), [replacement,setReplacement]=useState("");
-  const [undo,setUndo]=useState<ReturnType<typeof planNames>>([]);
+  const [undo,setUndo]=useState<{before: ReturnType<typeof planNames>, after: ReturnType<typeof planNames>}>();
   const [editing, edit] = useState(false);
   const [busy, setBusy] = useState(false);
   const [disk, setDisk] = useState(true);
@@ -51,7 +51,7 @@ export function Explorer({ start, close }: { start: string; close: () => void })
     setBusy(true);
     try {
       const store = useFiles.getState();
-      if (action === "rename") { await store.renameBatch(changes); setUndo(selected); }
+      if (action === "rename") { await store.renameBatch(changes); setUndo({before:selected,after:changes}); }
       else await store.paste(target.id, { mode: action, ids: selected.map((n) => n.id) });
       select([]);
       edit(false);
@@ -251,7 +251,14 @@ export function Explorer({ start, close }: { start: string; close: () => void })
           Save shortcuts
         </Button>
       </Modal>
-      {undo.length>0 && <Button onClick={()=>void useFiles.getState().renameBatch(undo).then(()=>setUndo([])).catch(e=>toast.error(String(e)))}>Undo rename</Button>}
+      {undo && <Button disabled={busy} onClick={async () => {
+        setBusy(true);
+        try {
+          const store = useFiles.getState();
+          await store.renameBatch(undoNames(undo.before, undo.after, Object.values(store.nodes)));
+          setUndo(undefined);
+        } catch (e) { toast.error(String(e)); } finally { setBusy(false); }
+      }}>Undo rename</Button>}
       <Modal open={editing} onClose={() => edit(false)} title="Batch rename">
         <p className="mb-2 text-sm">
           Use {"{name}"} for the original name and {"{n}"} for numbering. Extensions stay unchanged.

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { libraryIndex, planNames } from "./explorer.ts";
+import { libraryIndex, planNames, undoNames } from "./explorer.ts";
 import { viewerKind } from "./mime.ts";
 import type { FileNode } from "./types";
 
@@ -57,4 +57,14 @@ test("shared Android rename cases",()=>{
     const [name,p,expected] = row.split("|");
     assert.equal(planNames([{...a,name}],[],p)[0].name,expected);
   }
+});
+
+test("undo keeps current metadata and refuses stale or occupied targets", () => {
+  const after = planNames([a], [a], "{name}", "^notes", "new");
+  assert.equal(after[0].name, "new.en.txt");
+  const live = { ...after[0], favorite: true };
+  assert.deepEqual(undoNames([a], after, [live]), [{ ...a, favorite: true }]);
+  assert.throws(() => undoNames([a], after, []));
+  assert.throws(() => undoNames([a], after, [live, { ...b, name: a.name.toUpperCase() }]));
+  assert.throws(() => undoNames([a], after, [{ ...live, parentId: "other" }]));
 });
