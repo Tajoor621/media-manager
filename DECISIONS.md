@@ -19,3 +19,11 @@ Checked 2026-12-26 against [Android Developers](https://developer.android.com/go
 The Git viewer reads loose objects directly. Packed repositories require a compatible additional implementation. JGit 8 requires a separate runtime compatibility review before integration.
 
 Cloud choices are a registered public OAuth client per provider or user-authorized document providers and rclone. Use the latter until owners register Android redirect URIs, package signatures, consent screens and scopes. Do not embed a confidential Box secret in an APK. Native PKCE integrations and revocation remain pending. Provider sign-out and local folder-grant removal have different effects.
+
+## Release decisions after integration
+
+- Root remains a full-only, opt-in read-only system directory viewer. Decide whether to ship that restricted mode or omit it. Keep general privileged mutation out of the release.
+- Full includes user-entered FTP, explicit FTPS, SMB, SFTP, SSH, HTTPS UPnP and an opt-in phone server. Play includes online clients and excludes phone hosting. Prefer encrypted transports. Decide whether to remove plaintext FTP or retain it with a warning for trusted networks.
+- Phone TLS can use manual certificate comparison with a browser trust exception where supported or a separately provisioned trusted certificate. Prefer trusted provisioning for distribution. The website cannot inspect the TLS certificate through fetch. Do not disable certificate checking.
+- Trash expiry currently offers reviewed removal. Choose scheduled purge or reviewed expiry. Retain review until restore and retention have physical-device coverage.
+- Keep the platform USB picker for files and limit raw access to descriptor inspection. A writable USB filesystem driver needs a separate license and safety review.
