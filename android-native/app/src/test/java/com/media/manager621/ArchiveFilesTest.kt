@@ -16,6 +16,8 @@ class ArchiveFilesTest {
             val out=unpack(archive("sample.zip","a/b"),dir,setOf("a/b")){}
             assertTrue(out.resolve("a/b").isFile)
             assertFalse(out.resolve("omit").exists())
+            val apk=archive("package.apk","classes.dex")
+            assertEquals(listOf("classes.dex","omit"),archiveFiles(apk){members->members.map{it.name}})
             assertTrue(runCatching {unpack(archive("bad.zip","../unsafe"),dir,emptySet()){} }.isFailure)
         } finally {dir.deleteRecursively()}
     }
