@@ -13,7 +13,7 @@ internal fun MainActivity.toolbar(folder:File) {
     )
     val keys=prefs.getString("keys","fplur")!!
     val shown=prefs.getStringSet("shown",actions.keys).orEmpty()
-    shortcuts=keys.zip(actions.values).toMap()
+    shortcuts=keys.toList().zip(actions.values).toMap()
     actions.entries.forEachIndexed {i,(name,action)->if(name in shown)button("$name · Alt+${keys[i]}") {action()}}
     button("Customize tools and keys"){
         val labels=actions.keys.toTypedArray()
@@ -27,9 +27,10 @@ internal fun MainActivity.toolbar(folder:File) {
             }.setNeutralButton("Keys"){_,_->
                 textDialog("Five Alt letters · ${labels.joinToString()}",keys){v->
                     val next=v.lowercase()
-                    if(!next.matches(Regex("[a-z]{5}")) || next.toSet().size!=5)error("Use five different letters")
+                    if(!validKeys(next))error("Use five different letters")
                     else {prefs.edit().putString("keys",next).apply();browseInternal(folder)}
                 }
             }.show()
     }
 }
+internal fun validKeys(keys:String)=keys.matches(Regex("[a-z]{5}")) && keys.toSet().size==5
