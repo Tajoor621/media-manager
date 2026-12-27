@@ -17,6 +17,16 @@ internal class PaneState(start: File) {
         expanded.clear()
     }
     fun back() {
+        if (archive != null) {
+            if (prefix.isEmpty()) {
+                archive = null
+                selected.clear()
+            } else {
+                val parent = prefix.trimEnd('/').substringBeforeLast('/', "")
+                prefix = if (parent.isEmpty()) "" else "$parent/"
+            }
+            return
+        }
         history.removeLastOrNull()?.let { folder = it; expanded.clear() }
     }
 }

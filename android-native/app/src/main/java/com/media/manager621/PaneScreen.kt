@@ -53,7 +53,7 @@ private fun MainActivity.showPanes(panes: List<PaneState>, active: Int) {
         })
         val nav = LinearLayout(this)
         column.addView(nav)
-        nav.addView(Button(this).apply { text="Back"; setOnClickListener { if(pane.archive!=null) { if(pane.prefix.isEmpty())pane.archive=null else pane.prefix=pane.prefix.dropLast(1).substringBeforeLast('/',"").let { if(it.isEmpty())"" else "$it/" } } else pane.back(); refresh() } })
+        nav.addView(Button(this).apply { text="Back"; setOnClickListener { pane.back(); refresh() } })
         nav.addView(Button(this).apply { text="Up"; isEnabled=folder!=root; setOnClickListener { folder.parentFile?.let { open(it) } } })
         column.addView(Button(this).apply { text="Favorites"; setOnClickListener { favorites(folder){open(it)} } })
         val archive=pane.archive
