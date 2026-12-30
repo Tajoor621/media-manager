@@ -35,14 +35,16 @@ class MainActivity : FragmentActivity() {
         return super.onKeyDown(keyCode,event)
     }
     internal var closeTerminal: (() -> Unit)? = null
-    internal var rootSession = false
+    @Volatile internal var rootSession = false
+        set(value){field=value;if(!value)extendedRoot=false}
+    internal var extendedRoot=false
     internal lateinit var vault: Vault
     internal lateinit var pin: PinSecurity
     internal lateinit var rootLayout: LinearLayout
     internal lateinit var content: LinearLayout
     internal var currentFolder: DocumentFile? = null
     internal var selected: DocumentFile? = null
-    internal var unlocked = false
+    @Volatile internal var unlocked = false
     internal var backgroundAt = 0L
     internal var audio: MediaPlayer? = null
     internal var awaitingAllFilesPermission = false

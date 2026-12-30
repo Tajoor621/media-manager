@@ -17,7 +17,7 @@
 | Flavor | Broad storage declaration | Ads/analytics/billing | Status |
 | --- | --- | --- | --- |
 | `core` | No | None | Offline scoped storage |
-| `full` | Optional special access | None | Network clients, timed sharing and opt-in read-only root listing |
+| `full` | Optional special access | None | Network clients and timed sharing. Root listing only in fullDebug |
 | `standard` | Optional special access | None | Phase 1 |
 | `foss` | Optional special access | None | Phase 1 |
 | `play` | No | None | Scoped access and network clients, pending policy review |
@@ -62,3 +62,7 @@ Use mounted volumes first. For unmounted drives, explicit USB approval allows re
 ## B9 Stream archive operations with per-operation passwords
 
 Direct storage readers cover ZIP, 7z, TAR, gzip, bzip2, XZ, Zstandard and RAR decompression. The owner cleared the UnRAR terms for reading only. Use Unlock for encrypted headers. Extraction stages in a sibling directory with length and available checksum checks. Raising safety limits can exhaust storage.
+
+## B2 Restrict root to fullDebug and require consent
+
+Public releases exclude the root implementation. Full debug uses explicit consent, a one-minute availability cache and bounded listing commands. Typed confirmation extends the allowlist to apex and system_ext. System writes can break boot and updates. Unrestricted root writes and remounts are excluded.
