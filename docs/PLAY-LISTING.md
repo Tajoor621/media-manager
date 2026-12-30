@@ -6,7 +6,7 @@ Media Manager has no ads, paywall or billing requirement. Local data includes pr
 
 Only use network features with trusted destinations. A companion receives the requesting IP, session key, file paths and chosen upload contents. Remote providers see operations under the configured account. Public GitHub requests disclose repository paths to GitHub. The optional WebRTC server processes addresses, room identifiers, peer display names and ciphertext. Do not claim these web capabilities for an Android APK without a matching matrix entry. Review the final artifact and hosting logs before submitting a Data safety form.
 
-Full and play send connection details and credentials to servers selected by the user. Connection profiles use Android Keystore encryption. Plain FTP exposes data to observers. Prefer FTPS or SFTP. Full can additionally serve visible descendants of a selected directory over temporary HTTPS to a paired client. Review certificate trust, local network access and the write option before enabling it. Root browsing is restricted to full and requires explicit consent on an already rooted device. Media playback can continue through a foreground session. Thumbnail and share copies can remain in app cache.
+Full and play send connection details and credentials to servers selected by the user. Connection profiles use Android Keystore encryption. Plain FTP exposes data to observers. Prefer FTPS or SFTP. Full can additionally serve visible descendants of a selected directory over temporary HTTPS to a paired client. Review certificate trust, local network access and the write option before enabling it. Public releases exclude root browsing. Only fullDebug offers it with explicit consent on an already rooted device. Media playback can continue through a foreground session. Thumbnail and share copies can remain in app cache.
 
 ## B34 Expandable Locations and scoped drive access
 
@@ -31,3 +31,11 @@ Direct browsing supports side-by-side phones, independent selection and history,
 Locations now queries granted document trees in 64-row pages, cancels pending queries on collapse and checks persisted read access again before expanding. Providers can limit the metadata and free space they expose.
 
 Approved archive documents are staged in private cache for random access. Exiting the archive removes its input copy. A later import clears copies older than a day. Provider extraction stages a fresh folder and refuses existing names. Split sets require direct storage.
+
+## Play exception application draft
+
+The owner wants to pursue an all-files exception. No application has been submitted from this repository. The current Play APK contains no all-files declaration.
+
+Media Manager 621 provides user-directed file management across shared storage and removable volumes. With approval, the proposed permission would allow users to navigate multiple folders, compare files, analyze disk usage and copy or move selections between mounted drives. The system picker cannot grant some drive roots on Android 11 and later. MediaStore covers media categories and cannot enumerate arbitrary user documents. The app will continue to support individual document-tree grants when access is denied. Other apps’ private data and other user profiles remain outside the feature.
+
+Before filing, prepare a representative recording with disposable files showing the file manager as the primary use, permission explanation, denial fallback, volume navigation and cross-folder transfer. Review distribution eligibility, privacy disclosures and the final requested permissions in Play Console. Keep the production Play build scoped pending review.

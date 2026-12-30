@@ -183,3 +183,19 @@ The table lists every item with at least one Yes and all associated conditions. 
 ### B1 Stateful pane navigation and per-volume tools · pending hardware checks
 
 - [ ] Test phone and tablet layouts, two active archives, low-space refusal, keyboard shortcuts, job cancellation, trash restore and independent cache eviction on SD.
+
+## Storage follow-up · stacked review
+
+Review in ascending order. Each PR after the first targets the preceding branch. The following status supersedes earlier notes on RAR, root, USB and navigation. All device checks above remain pending.
+
+| PR | Main implementation files | Unit coverage | Matrix entries |
+|---|---|---|---|
+| [19](https://github.com/Tajoor621/media-manager/pull/19) | LocationTree, StorageLocations, StorageExplorer, MainActivity, PaneScreen, RemoteScreen, manifest-gate.py | LocationTreeTest and StorageBoundaryTest | A7, A10, B34 |
+| [20](https://github.com/Tajoor621/media-manager/pull/20) | UsbDevices, UsbDisk, ShareFiles, AndroidManifest.xml, device_filter.xml | UsbDiskTest with fake packets, partition fixtures and interrupted staged copy | B15, OTG-A, OTG-B, OTG-C |
+| [21](https://github.com/Tajoor621/media-manager/pull/21) | ArchiveFiles, ArchiveScreen, FileOperations, PaneScreen, build.gradle.kts | ArchiveFormatsTest with AES ZIP, nested split 7z and corrupted CRC, ArchiveFilesTest traversal | A12, B9, B30 |
+| [22](https://github.com/Tajoor621/media-manager/pull/22) | RootBrowser, fullDebug RootBrowserImpl, SecurityScreen, MainActivity | SystemImageTest checks consent, expiry, fallback and quoting | B2 |
+| [23](https://github.com/Tajoor621/media-manager/pull/23) | PaneState, PaneScreen, GrantPages, ScopedArchive, Favorites, Shortcuts, Retention, Thumbnails, FileJobs | NavigationTest and LocationTreeTest with cache eviction, path rejection and grant pagination | A8, B1, B9, B12, B19, B25, B26, B29, B32, B33, B34 |
+
+Outstanding work includes raw USB drives with sector sizes other than 512 bytes, non-BOT protocols, full recovery after process death, multi-selection in all secondary lists, full metadata from remote sources, direct and scoped browser equivalence and general privileged mutations. The direct pane still sorts a materialized listing. Replacement of a nonempty directory uses two renames with rollback on ordinary failure. A process kill can leave a backup and a staging directory. Treat these as release limitations. There is no destructive system-remount operation.
+
+Owner cleared RAR decompression, selected a Play exception application with scoped builds until approval, withheld public root distribution and required raw USB read-only operation. No owner decision is outstanding for the current scope. A public root release would require a new review. The Play application is drafted in PLAY-LISTING.md and still requires Play Console submission.
