@@ -46,6 +46,9 @@ android {
     kotlinOptions { jvmTarget = "17" }
 }
 dependencies {
+    implementation("net.lingala.zip4j:zip4j:2.12.0")
+    implementation("com.github.junrar:junrar:8.1.2")
+    implementation("com.github.luben:zstd-jni:1.5.7-6@aar")
     add("fullImplementation","com.google.zxing:core:3.5.4")
     implementation("androidx.media3:media3-exoplayer:1.8.0")
     implementation("androidx.media3:media3-session:1.8.0")

@@ -84,7 +84,7 @@ private fun MainActivity.showPanes(panes: List<PaneState>, active: Int) {
                         if (!pane.expanded.add(file)) pane.expanded.remove(file)
                         refresh()
                     } else {
-                        if(file.extension.lowercase() in listOf("zip","apk","7z")){
+                        if(file.extension.lowercase() in archiveTypes){
                             pane.archive=file;pane.selected.clear();pane.prefix="";refresh();return@setOnClickListener
                         }
                         previewNativeFile(file)
@@ -120,7 +120,7 @@ private fun MainActivity.archiveColumn(column:LinearLayout,pane:PaneState,file:F
             text="Extract "+(if(pane.selected.isEmpty())"all" else pane.selected.size.toString())+" → $destination"
             setOnClickListener {
                 val keys=pane.selected.toSet()
-                changeFile({unpack(file,destination,keys,::checkpoint)},refresh)
+                extractOptions(file,destination,keys,Limits(),refresh)
             }
         })
         val rows=names.filter {it.startsWith(prefix)}.map {

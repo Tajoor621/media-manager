@@ -15,3 +15,49 @@
 - [AndroidX Media3 ExoPlayer, Session and UI 1.8.0](https://github.com/androidx/media/tree/1.8.0) — Apache License 2.0.
 
 * ZXing core 3.5.4 (full Android only), Apache License 2.0, https://github.com/zxing/zxing/tree/zxing-3.5.4/core
+
+- [Zip4j 2.12.0](https://github.com/srikanth-lingala/zip4j) Apache License 2.0.
+- [Zstd JNI 1.5.7-6 Android AAR](https://github.com/luben/zstd-jni) BSD 2-Clause, bundled [Zstandard](https://github.com/facebook/zstd) BSD 3-Clause option.
+- [SLF4J API 2.0.17](https://github.com/qos-ch/slf4j) MIT.
+- [Junrar 8.1.2](https://github.com/junrar/junrar) UnRAR license. Decompression only. The source may not be used to develop a RAR (WinRAR) compatible archiver.
+
+ ******    *****   ******   UnRAR - free utility for RAR archives
+ **   **  **   **  **   **  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ ******   *******  ******    License for use and distribution of
+ **   **  **   **  **   **   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ **   **  **   **  **   **         FREE portable version
+                                   ~~~~~~~~~~~~~~~~~~~~~
+
+      The source code of UnRAR utility is freeware. This means:
+
+   1. All copyrights to RAR and the utility UnRAR are exclusively
+      owned by the author - Alexander Roshal.
+
+   2. The UnRAR sources may be used in any software to handle RAR
+      archives without limitations free of charge, but cannot be used
+      to re-create the RAR compression algorithm, which is proprietary.
+      Distribution of modified UnRAR sources in separate form or as a
+      part of other software is permitted, provided that it is clearly
+      stated in the documentation and source comments that the code may
+      not be used to develop a RAR (WinRAR) compatible archiver.
+
+   3. The UnRAR utility may be freely distributed. It is allowed
+      to distribute UnRAR inside of other software packages.
+
+   4. THE RAR ARCHIVER AND THE UnRAR UTILITY ARE DISTRIBUTED "AS IS".
+      NO WARRANTY OF ANY KIND IS EXPRESSED OR IMPLIED.  YOU USE AT 
+      YOUR OWN RISK. THE AUTHOR WILL NOT BE LIABLE FOR DATA LOSS, 
+      DAMAGES, LOSS OF PROFITS OR ANY OTHER KIND OF LOSS WHILE USING
+      OR MISUSING THIS SOFTWARE.
+
+   5. Installing and using the UnRAR utility signifies acceptance of
+      these terms and conditions of the license.
+
+   6. If you don't agree with terms of the license you must remove
+      UnRAR files from your storage devices and cease to use the
+      utility.
+
+      Thank you for your interest in RAR and UnRAR.
+
+
+                                            Alexander L. Roshal

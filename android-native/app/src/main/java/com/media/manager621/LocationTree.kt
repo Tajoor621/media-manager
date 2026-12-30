@@ -57,7 +57,12 @@ internal fun MainActivity.locationsTree(){
                     if(entries.isEmpty())box.addView(TextView(this).apply{text="Empty folder"})
                     entries.take(64).forEach {file->
                         if(file.isDirectory)branch(box,file.name){local(it,file,0)}
-                        else action(box,file.name){previewNativeFile(file)}
+                        else if(file.extension.lowercase() in archiveTypes)branch(box,file.name){archive->
+                            action(archive,"Open archive"){previewNativeFile(file)}
+                            readForScreen({archiveFiles(file){items->items.map{it.name}}}){names->
+                                lazyFiles(archive,names){name->text=name;setOnClickListener{previewNativeFile(file)}}
+                            }
+                        }else action(box,file.name){previewNativeFile(file)}
                     }
                     if(entries.size>64)branch(box,"More…"){local(it,dir,start+64)}
                 }.onFailure {action(box,"Unavailable · refresh"){showVolumes()}}

@@ -30,7 +30,7 @@ import com.media.manager621.core.files.FileSafety
 import com.media.manager621.core.files.SafFileRepository
 
 internal fun MainActivity.manageInternal(file: java.io.File, parent: java.io.File) {
-        val options = arrayOf("Details", "Rename", "Hide / unhide", "Copy to another folder", "Move to another folder", "Copy into this folder", "Create ZIP", "Extract ZIP", "Delete", "Rename with pattern")
+        val options = arrayOf("Details", "Rename", "Hide / unhide", "Copy to another folder", "Move to another folder", "Copy into this folder", "Create ZIP or 7z", "Extract ZIP", "Delete", "Rename with pattern")
         AlertDialog.Builder(this).setTitle(file.name).setItems(options) { _, which ->
             when (which) {
                 0 -> showNativeDetails(file)
@@ -67,7 +67,7 @@ internal fun MainActivity.manageInternal(file: java.io.File, parent: java.io.Fil
                     }
                 }
                 6 -> createZip(file, parent)
-                7 -> if (file.isFile && file.extension.equals("zip", true)) extractZip(file, parent) else error("Select a ZIP file to extract")
+                7 -> if (file.isFile && file.extension.equals("zip", true)) archiveScreen(file) else error("Select a ZIP file to extract")
                 8 -> confirmTrash(local=file)
                 9 -> renamePreview(listOf(file))
             }
@@ -127,6 +127,12 @@ internal fun MainActivity.pasteInto(destination: java.io.File) {
 
 
 internal fun MainActivity.createZip(source: java.io.File, parent: java.io.File, sources:List<java.io.File> = listOf(source)) {
+        AlertDialog.Builder(this).setTitle("Archive format").setItems(arrayOf("ZIP","7z")){_,which->
+            if(which==0)writeZip(source,parent,sources)
+            else changeFile({writeSeven(sources,parent.resolve(source.name+".7z"))}){browseInternal(parent)}
+        }.show()
+    }
+private fun MainActivity.writeZip(source:java.io.File,parent:java.io.File,sources:List<java.io.File>){
         val destination = java.io.File(parent, "${source.name}.zip")
         AlertDialog.Builder(this).setTitle("Create ZIP?")
             .setMessage("Compress ${sources.size} items in this folder. Large files may take time.")
@@ -170,57 +176,6 @@ internal fun MainActivity.createZip(source: java.io.File, parent: java.io.File, 
                     zipFile.delete()
                     runOnUiThread { error("ZIP creation failed: ${e.message}") }
                 }
-                }
-            }.show()
-    }
-
-
-internal fun MainActivity.extractZip(file: java.io.File, parent: java.io.File) {
-        val destination = java.io.File(parent, file.nameWithoutExtension)
-        AlertDialog.Builder(this).setTitle("Extract ZIP?")
-            .setMessage("Extract to ${destination.name}/. Archive entries are checked against unsafe paths.")
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Extract") { _, _ ->
-                fileJob {
-                    val folder = java.io.File(parent,".extract-" + java.util.UUID.randomUUID())
-                    try {
-                        check(!destination.exists())
-                        require(folder.mkdir()) { "Cannot create extraction folder" }
-                        val root = folder.canonicalFile.toPath()
-                        var count = 0
-                        var total = 0L
-                        java.util.zip.ZipInputStream(file.inputStream().buffered()).use { zip ->
-                            while (true) {
-                                val entry = zip.nextEntry ?: break
-                                count++
-                                checkZip(count,total,file.length())
-                                val out = java.io.File(folder, entry.name)
-                                require(out.canonicalFile.toPath().startsWith(root)) { "Unsafe archive entry" }
-                                if (entry.isDirectory) require(out.isDirectory || out.mkdirs()) { "Cannot create directory" }
-                                else {
-                                    require(out.parentFile?.isDirectory == true || out.parentFile?.mkdirs() == true)
-                                    out.outputStream().use { stream ->
-                                        val buffer = ByteArray(32_768)
-                                        while (true) {
-                                            checkpoint()
-                                            val n = zip.read(buffer)
-                                            if (n < 0) break
-                                            total += n
-                                            checkZip(count,total,file.length())
-                                            stream.write(buffer, 0, n)
-                                        }
-                                    }
-                                }
-                                zip.closeEntry()
-                            }
-                        }
-                        checkpoint()
-                        java.nio.file.Files.move(folder.toPath(),destination.toPath())
-                        runOnUiThread { browseInternal(parent) }
-                    } catch (e: Exception) {
-                        folder.deleteRecursively()
-                        runOnUiThread { error("ZIP extraction failed: ${e.message}") }
-                    }
                 }
             }.show()
     }

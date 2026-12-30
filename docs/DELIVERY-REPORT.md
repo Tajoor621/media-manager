@@ -171,3 +171,7 @@ The table lists every item with at least one Yes and all associated conditions. 
 ### B15 Read-only USB host and mounted drive handling · pending hardware checks
 
 - [ ] Test SD hot removal, USB permission denial, FAT32 and exFAT fixtures and disconnect halfway through copying.
+
+### B9 Stream archive operations with per-operation passwords · pending hardware checks
+
+- [ ] Check RAR4/5 multipart sets, encrypted 7z and AES ZIP, CRC failures, disk exhaustion and cancellation while extracting to SD.
