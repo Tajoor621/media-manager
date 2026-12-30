@@ -1,12 +1,12 @@
 name: Build native Android debug APK
 on:
   pull_request:
-    branches: [main]
+    branches: [main, "storage621/**"]
     paths:
       - "android-native/**"
       - ".github/workflows/android-native.yml"
   push:
-    branches: [main]
+    branches: [main, "storage621/**"]
     paths:
       - "android-native/**"
       - ".github/workflows/android-native.yml"
@@ -43,11 +43,11 @@ jobs:
               assert suites, module
               print(module,{key:sum(int(s.get(key,0)) for s in suites) for key in ("tests","skipped","errors","failures")})
           PY
-      - name: Check core and full merged permissions
+      - name: Check all six APK permission sets
         run: |
           set -eo pipefail
           python3 scripts/manifest-gate.py test
-          for flavor in core full; do
+          for flavor in core play standard foss system full; do
             "$ANDROID_HOME/build-tools/35.0.0/aapt" dump permissions "android-native/app/build/outputs/apk/$flavor/debug/app-$flavor-debug.apk" | python3 scripts/manifest-gate.py "$flavor"
           done
       - name: Gradle runtime dependency advisory report

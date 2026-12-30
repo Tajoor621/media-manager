@@ -92,3 +92,7 @@ The native file-details dialog formats each field on a separate real newline. A 
 ## Current release scope
 
 Core uses scoped storage and excludes Internet. Full declares Internet and optional broad storage. Play declares Internet with scoped storage. See the repository files `docs/FEATURE-MATRIX.md` and `docs/PLAY-LISTING.md` for conditions and outstanding device checks. Older phase notes describe historical scope.
+
+## B34 Expandable Locations and scoped drive access
+
+Locations expands direct folders in cancellable 64-item pages. Picker grants, USB devices and online profiles are grouped under the same tree. Play stays scoped while an exception application is pursued. Android may refuse volume roots and restricted directories.

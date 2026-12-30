@@ -45,9 +45,10 @@ internal class RemoteScreen : OnlineStorage {
     override fun locations(activity:MainActivity):Unit=with(activity){
         button("Network · Add or manage servers"){show(activity)}
         button("Cloud · Manage provider access"){cloudLocations()}
+        val target=content
         getSharedPreferences("remote-servers",0).all.values.filterIsInstance<String>().forEach { value ->
             readForScreen({Credentials.decode(value)}){r->
-                button("Network · ${r.protocol} · ${r.host} / ${r.path}"){browse(activity,r,r.path)}
+                target.addView(Button(activity).apply{text="Network · ${r.protocol} · ${r.host} / ${r.path}"; setOnClickListener{browse(activity,r,r.path)}})
             }
         }
     }
