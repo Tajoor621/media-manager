@@ -54,3 +54,7 @@ On a disposable profile with a strong biometric, install the standard debug and 
 ## B34 Expandable Locations and scoped drive access
 
 Locations expands direct folders in cancellable 64-item pages. Picker grants, USB devices and online profiles are grouped under the same tree. Play stays scoped while an exception application is pursued. Android may refuse volume roots and restricted directories.
+
+## B15 Read-only USB host and mounted drive handling
+
+Use mounted volumes first. For unmounted drives, explicit USB approval allows read-only bulk transfers, FAT32/exFAT browsing and staged sharing. Finish transfers and eject in Android Settings. No raw write commands exist.
