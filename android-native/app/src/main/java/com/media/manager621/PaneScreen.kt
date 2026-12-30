@@ -61,12 +61,13 @@ private fun MainActivity.showPanes(panes: List<PaneState>, active: Int) {
             archiveColumn(column,pane,archive,other){refresh()}
             return@forEachIndexed
         }
+        column.addView(Button(this).apply {text=if(pane.hidden)"Hide dotfiles" else "Show dotfiles";setOnClickListener{pane.hidden=!pane.hidden;refresh()}})
         val expanded = pane.expanded.toSet()
         readForScreen({
             val rows = mutableListOf<TreeLine>()
             fun visit(dir: File,depth:Int) {
                 val files = mutableListOf<DiskRow>()
-                diskPages(dir,true,"") { files.addAll(it) }
+                diskPages(dir,pane.hidden,"") { files.addAll(it) }
                 for (row in files.sortedWith(compareByDescending<DiskRow> { it.directory }.thenBy { it.file.name.lowercase() })) {
                     rows.add(TreeLine(row,depth))
                     if (row.directory && row.file in expanded) visit(row.file,depth+1)

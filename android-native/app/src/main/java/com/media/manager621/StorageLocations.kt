@@ -15,7 +15,7 @@ internal data class StorageLocation(
     val directory: File?,
     val uuid: String?,
     val primary: Boolean,
-    val readOnly: Boolean
+    val readOnly: Boolean, val mountId:String=""
 )
 
 internal fun MainActivity.storageLocations(): List<StorageLocation> {
@@ -23,7 +23,7 @@ internal fun MainActivity.storageLocations(): List<StorageLocation> {
     val mounted = manager?.storageVolumes.orEmpty().filter {
         it.state == Environment.MEDIA_MOUNTED || it.state == Environment.MEDIA_MOUNTED_READ_ONLY
     }
-    val locations = mounted.sortedByDescending { it.isPrimary }.map { volume ->
+    val locations = mounted.sortedByDescending { it.isPrimary }.mapIndexed { index,volume ->
         val dir = when {
             Build.VERSION.SDK_INT >= 30 -> volume.directory
             volume.isPrimary -> Environment.getExternalStorageDirectory()
@@ -31,7 +31,7 @@ internal fun MainActivity.storageLocations(): List<StorageLocation> {
         }
         StorageLocation(
             if (volume.isPrimary) "Internal shared storage" else volume.getDescription(this),
-            dir, volume.uuid, volume.isPrimary, volume.state == Environment.MEDIA_MOUNTED_READ_ONLY
+            dir, volume.uuid, volume.isPrimary, volume.state == Environment.MEDIA_MOUNTED_READ_ONLY,index.toString()
         )
     }.toMutableList()
     return locations
@@ -45,7 +45,7 @@ internal fun MainActivity.openLocation(volume: StorageLocation) {
         dir != null && hasAllFilesAccess() && dir.canRead() -> browseInternal(dir)
         volume.primary && BuildConfig.ALLOW_ALL_FILES && Build.VERSION.SDK_INT >= 30 &&
             !hasAllFilesAccess() -> requestAllFilesAccess()
-        else -> folderPicker.launch(volume.uuid?.let {
+        else -> folderPicker.launch((if(volume.primary)"primary" else volume.uuid)?.let {
             DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "$it:")
         })
     }

@@ -202,7 +202,9 @@ class MainActivity : FragmentActivity() {
         val wasAway = backgroundAt > 0
         backgroundAt = 0L
         val gainedAccess = !lastAccess && hasAllFilesAccess()
+        val revoked=lastAccess && !hasAllFilesAccess()
         lastAccess = hasAllFilesAccess()
+        if(revoked){transfer=null;clipboard=null;showVolumes();return}
         val media = awaitingMediaSettings
         awaitingMediaSettings = null
         if (media != null && mediaPermissionGranted(media)) {

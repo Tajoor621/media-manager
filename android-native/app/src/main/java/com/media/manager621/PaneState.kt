@@ -5,6 +5,7 @@ internal class PaneState(start: File) {
     var folder = start
         private set
     private val history = ArrayDeque<File>()
+    var hidden=false
     var archive:File?=null
     var prefix=""
     val selected=mutableSetOf<String>()

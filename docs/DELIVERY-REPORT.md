@@ -163,3 +163,7 @@ The table lists every item with at least one Yes and all associated conditions. 
 - [`ce97ffd`](https://github.com/Tajoor621/media-manager/commit/ce97ffd) C1: record per-platform coverage, tests, release conditions and owner choices
 - [`22cc7f7`](https://github.com/Tajoor621/media-manager/commit/22cc7f7) B22: prevent stale undo from resurrecting removed files or overwriting changed metadata
 - [`e68b87a`](https://github.com/Tajoor621/media-manager/commit/e68b87a) A19: align privacy and platform audit with current storage, network and sharing scope
+
+### B34 Expandable Locations and scoped drive access · pending hardware checks
+
+- [ ] Test duplicate volume labels, revoked grants after reinstall, empty folders, hidden toggles and 50,000 entries.

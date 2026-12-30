@@ -27,3 +27,7 @@ Cloud choices are a registered public OAuth client per provider or user-authoriz
 - Phone TLS can use manual certificate comparison with a browser trust exception where supported or a separately provisioned trusted certificate. Prefer trusted provisioning for distribution. The website cannot inspect the TLS certificate through fetch. Do not disable certificate checking.
 - Trash expiry currently offers reviewed removal. Choose scheduled purge or reviewed expiry. Retain review until restore and retention have physical-device coverage.
 - Keep the platform USB picker for files and limit raw access to descriptor inspection. A writable USB filesystem driver needs a separate license and safety review.
+
+## Storage review decisions
+
+The owner cleared RAR decompression only, subject to license compatibility. Pursue the Play exception application separately. Until approval Play stays scoped. Public full releases exclude root pending review. USB mass storage stays read-only at the raw block layer.

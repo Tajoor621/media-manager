@@ -239,26 +239,7 @@ internal fun MainActivity.previewNativeFile(file: java.io.File) {
 
 internal fun MainActivity.showVolumes() {
     if (!unlocked) { unlock(); return }
-    layout("Storage locations", compact = true)
-    note("Device · Internal storage and mounted drives")
-    storageRefresh = { showVolumes() }
-    storageRows()
-    button("← Storage & media") { showMediaHome() }
-    note("Attach a USB drive or insert an SD card, then select a folder in the Android picker. Some drives are read-only.")
-    usbDevices()
-    button("Choose a folder or installed storage provider") { folderPicker.launch(null) }
-    button("Refresh connected drives") { showVolumes() }
-    if(BuildConfig.FLAVOR in listOf("full","play")) (Class.forName("com.media.manager621.RemoteScreen").getDeclaredConstructor().newInstance() as OnlineStorage).locations(this)
-    for (grant in contentResolver.persistedUriPermissions) {
-        if (!grant.isReadPermission || !DocumentsContract.isTreeUri(grant.uri)) continue
-        val tree = DocumentFile.fromTreeUri(this, grant.uri) ?: continue
-        button("Provider · ${grant.uri.authority} · ${DocumentsContract.getTreeDocumentId(grant.uri)}") {
-            if (runCatching { tree.canRead() }.getOrDefault(false)) {
-                currentFolder = tree
-                render()
-            } else error("Folder unavailable. Reconnect the drive or select the folder again.")
-        }
-    }
+    locationsTree()
 }
 
 internal fun MainActivity.showInstalledApps(filter: String = "") {
