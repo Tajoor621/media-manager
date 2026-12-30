@@ -17,7 +17,7 @@
 * ZXing core 3.5.4 (full Android only), Apache License 2.0, https://github.com/zxing/zxing/tree/zxing-3.5.4/core
 
 - [Zip4j 2.12.0](https://github.com/srikanth-lingala/zip4j) Apache License 2.0.
-- [Zstd JNI 1.6.0-3 Android AAR](https://github.com/luben/zstd-jni) BSD 2-Clause, bundled [Zstandard](https://github.com/facebook/zstd) BSD 3-Clause option.
+- [Zstd JNI 1.5.7-6 Android AAR](https://github.com/luben/zstd-jni) BSD 2-Clause, bundled [Zstandard](https://github.com/facebook/zstd) BSD 3-Clause option.
 - [SLF4J API 2.0.17](https://github.com/qos-ch/slf4j) MIT.
 - [Junrar 8.1.2](https://github.com/junrar/junrar) UnRAR license. Decompression only. The source may not be used to develop a RAR (WinRAR) compatible archiver.
 
