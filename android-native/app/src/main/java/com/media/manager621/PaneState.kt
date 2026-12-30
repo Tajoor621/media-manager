@@ -5,6 +5,9 @@ internal class PaneState(start: File) {
     var folder = start
         private set
     private val history = ArrayDeque<File>()
+    private val future=ArrayDeque<File>()
+    val marked=linkedSetOf<File>()
+    var selecting=false
     var hidden=false
     var archive:File?=null
     var prefix=""
@@ -13,6 +16,7 @@ internal class PaneState(start: File) {
     fun open(next: File) {
         archive=null;prefix="";selected.clear()
         if (next == folder) return
+        future.clear()
         history.addLast(folder)
         folder = next
         expanded.clear()
@@ -28,6 +32,9 @@ internal class PaneState(start: File) {
             }
             return
         }
-        history.removeLastOrNull()?.let { folder = it; expanded.clear() }
+        history.removeLastOrNull()?.let { future.addLast(folder); folder = it; expanded.clear() }
+    }
+    fun forward(){
+        if(archive==null)future.removeLastOrNull()?.let{history.addLast(folder);folder=it;expanded.clear()}
     }
 }

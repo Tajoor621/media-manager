@@ -96,11 +96,7 @@ internal fun MainActivity.showMediaHome() {
     if (!unlocked) { unlock(); return }
     layout("Storage & media", compact = true)
     storageRefresh = { showMediaHome() }
-    storageRows()
-    button("Memory cards & approved folders") { showVolumes() }
-    if (BuildConfig.FLAVOR in listOf("full","play")) button("Network storage") {
-        (Class.forName("com.media.manager621.RemoteScreen").getDeclaredConstructor().newInstance() as OnlineStorage).show(this)
-    }
+    button("Locations · Drives, folders and providers"){showVolumes()}
     note("Media permissions show allowed photos, videos and music. Select a folder for other files.")
     button("Photos") { showMediaFolders(MediaKind.PHOTOS) }
     button("Videos") { showMediaFolders(MediaKind.VIDEOS) }
@@ -121,7 +117,7 @@ internal fun MainActivity.showMediaFolders(kind: MediaKind) {
     }
     layout("${kind.name.lowercase().replaceFirstChar { it.uppercase() }} • folders")
     storageRefresh = { if (mediaPermissionGranted(kind)) showMediaFolders(kind) else showMediaHome() }
-    storageRows()
+    button("Locations"){showVolumes()}
     button("← Media library") { showMediaHome() }
     note("Loading media folders…")
     val generation = listingGeneration

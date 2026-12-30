@@ -102,7 +102,7 @@ internal fun MainActivity.browseInternal(directory: java.io.File) {
         }
         layout("Shared storage", compact = true)
         storageRefresh = { browseInternal(folder) }
-        storageRows(root)
+        button("Locations · Drives, folders and providers"){showVolumes()}
         note(folder.path)
         if (folder != root) button("↑ Parent folder") { browseInternal(folder.parentFile ?: root) }
         button("Media library & storage access") { showMediaHome() }
@@ -113,6 +113,7 @@ internal fun MainActivity.browseInternal(directory: java.io.File) {
         val toggle=Button(this).apply{text="Select"}
         content.addView(toggle)
         button("Trash · Restore and retention"){trashScreen(folder)}
+        queueView()
         val entriesView = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val loading = TextView(this).apply {
             text = "Loading folder…"

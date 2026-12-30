@@ -10,9 +10,9 @@ Owner instruction applied. The default build excludes vendor head injection. Set
 Checked 2026-12-26 against [Android Developers](https://developer.android.com/google/play/requirements/target-sdk). The phone submission requirement effective August 31, 2026 is Android 16 / API 36. Compile and target 36 for app submissions. Keep minSdk 26. Review Android 16 behavior changes before release.
 
 ## Native dependencies and distribution
-- RAR. Defer an Android decoder pending license review of the full codec chain. The web worker is separate. Avoid GPL and AGPL linkage.
-- Root. Prefer platform grants. If approved later, restrict authenticated root sessions to an explicitly enabled full build on an already rooted device. No core support.
-- Play. Keep MANAGE_EXTERNAL_STORAGE out of play and core unless Google grants a qualifying file manager exception. Prefer the picker.
+- RAR. Owner cleared decompression only using Junrar under the terms below. The web worker is separate. Avoid GPL and AGPL linkage.
+- Root. Prefer platform grants. Only fullDebug may offer explicit read-only sessions on an already rooted device. No core support.
+- Play. Core always excludes MANAGE_EXTERNAL_STORAGE. Play stays scoped while pursuing an exception.
 - Full. Recommend user-entered HTTPS endpoints and explicit sessions. Decide which additional protocols require direct device clients versus a companion. Never add default LAN scanning. Network permissions alone do not establish functionality.
 
 ## B7 and B11 · Repository and provider access
@@ -22,11 +22,11 @@ Cloud choices are a registered public OAuth client per provider or user-authoriz
 
 ## Release decisions after integration
 
-- Root remains a full-only, opt-in read-only system directory viewer. Decide whether to ship that restricted mode or omit it. Keep general privileged mutation out of the release.
+- Root remains a fullDebug-only, opt-in read-only system directory viewer. Omit it from public releases pending review. Keep general privileged mutation out of the release.
 - Full includes user-entered FTP, explicit FTPS, SMB, SFTP, SSH, HTTPS UPnP and an opt-in phone server. Play includes online clients and excludes phone hosting. Prefer encrypted transports. Decide whether to remove plaintext FTP or retain it with a warning for trusted networks.
 - Phone TLS can use manual certificate comparison with a browser trust exception where supported or a separately provisioned trusted certificate. Prefer trusted provisioning for distribution. The website cannot inspect the TLS certificate through fetch. Do not disable certificate checking.
 - Trash expiry currently offers reviewed removal. Choose scheduled purge or reviewed expiry. Retain review until restore and retention have physical-device coverage.
-- Keep the platform USB picker for files and limit raw access to descriptor inspection. A writable USB filesystem driver needs a separate license and safety review.
+- Prefer the platform USB picker. The owner restricted the unmounted USB reader to read-only access.
 
 ## Storage review decisions
 

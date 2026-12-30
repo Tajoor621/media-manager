@@ -17,4 +17,12 @@ class LocationTreeTest {
             assertEquals(dir.canonicalFile,containingVolume(empty.resolve(".."),listOf(dir)))
         } finally {dir.resolve("loop").delete();dir.deleteRecursively()}
     }
+    @Test fun grantPageBoundary(){
+        var index=0
+        val page=readPage(64){if(index<150)index++ else null}
+        assertEquals(65,page.size)
+        assertEquals(64,page.first())
+        assertEquals(128,page.last())
+        assertTrue(readPage<Int>(0){null}.isEmpty())
+    }
 }

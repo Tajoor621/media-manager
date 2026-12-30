@@ -32,7 +32,12 @@ jobs:
           gradle-version: "8.10.2"
       - name: Compile native Android debug APK
         working-directory: android-native
-        run: gradle :core:files:testDebugUnitTest :app:testStandardDebugUnitTest :app:assembleStandardDebugAndroidTest :app:assembleStandardDebug :app:assembleFossDebug :app:assemblePlayDebug :app:assembleSystemDebug :app:assembleCoreDebug :app:assembleFullDebug --stacktrace
+        run: |
+          set -eu
+          gradle :core:files:testDebugUnitTest :app:testStandardDebugUnitTest :app:assembleStandardDebugAndroidTest --stacktrace
+          for variant in Core Play Standard Foss System Full; do
+            gradle ":app:assemble${variant}Debug" --stacktrace
+          done
       - name: Report JVM test counts
         working-directory: android-native
         run: |

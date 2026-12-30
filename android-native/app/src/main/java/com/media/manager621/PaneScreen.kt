@@ -26,10 +26,13 @@ private fun MainActivity.showPanes(panes: List<PaneState>, active: Int) {
     }
     val prefs = getSharedPreferences("pane-folders",0)
     panes.forEachIndexed { i,p -> prefs.edit().putString("path$i",p.folder.path).apply() }
-    val wide = resources.configuration.let { it.orientation == Configuration.ORIENTATION_LANDSCAPE || it.screenWidthDp >= 600 }
+    val automatic = resources.configuration.let { it.orientation == Configuration.ORIENTATION_LANDSCAPE || it.screenWidthDp >= 600 }
+    val wide=automatic || prefs.getBoolean("split",false)
     layout("Transfer files",compact=true)
     storageRefresh = { showPanes(panes,active) }
     button("Exit · Open current folder") { browseInternal(panes[active].folder) }
+    queueView()
+    if(!automatic)button(if(wide)"One pane" else "Side by side"){prefs.edit().putBoolean("split",!wide).apply();showPanes(panes,active)}
     if (!wide) button("Switch to ${panes[1-active].folder.path}") { showPanes(panes,1-active) }
     note("Tap a folder name to expand it. Hold any item for actions.")
     val host = LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL }
@@ -51,6 +54,27 @@ private fun MainActivity.showPanes(panes: List<PaneState>, active: Int) {
                     .setItems(roots.map { it.path }.toTypedArray()) { _,i -> open(roots[i]) }.show()
             }
         })
+        val crumbs=LinearLayout(this)
+        column.addView(HorizontalScrollView(this).apply{addView(crumbs)})
+        fun chip(label:String,action:()->Unit){
+            crumbs.addView(Button(this).apply{isAllCaps=false;text=label;setOnClickListener{action()}})
+        }
+        chip("Path…"){
+            textDialog("Absolute path inside mounted storage",folder.path){value->
+                readForScreen({
+                    val target=File(value)
+                    require(target.isAbsolute && target.canonicalFile==target && containingVolume(target,roots)!=null && target.isDirectory && target.canRead()){"Choose a readable folder on a mounted volume"}
+                    target
+                }){open(it)}
+            }
+        }
+        generateSequence(folder){if(it==root)null else it.parentFile}.toList().asReversed().forEach {dir->
+            chip(dir.name+" ›"){open(dir)}
+        }
+        chip("Forward"){pane.forward();refresh()}
+        chip("Usage"){spaceScreen(folder)}
+        chip("Trash"){trashScreen(folder)}
+        readForScreen({folder.usableSpace}){bytes->chip(formatSize(bytes)+" free"){spaceScreen(folder)}}
         val nav = LinearLayout(this)
         column.addView(nav)
         nav.addView(Button(this).apply { text="Back"; setOnClickListener { pane.back(); refresh() } })
@@ -62,12 +86,43 @@ private fun MainActivity.showPanes(panes: List<PaneState>, active: Int) {
             return@forEachIndexed
         }
         column.addView(Button(this).apply {text=if(pane.hidden)"Hide dotfiles" else "Show dotfiles";setOnClickListener{pane.hidden=!pane.hidden;refresh()}})
+        chip(if(pane.selecting)"End selection" else "Select"){
+            pane.selecting=!pane.selecting
+            if(!pane.selecting)pane.marked.clear()
+            refresh()
+        }
+        fun transfer(items:List<File>,move:Boolean){
+            if(items.isEmpty())return
+            val verb=if(move)"Move" else "Copy"
+            AlertDialog.Builder(this).setTitle("$verb ${items.size} items?").setMessage(other.path)
+                .setNegativeButton("Cancel",null).setPositiveButton(verb){_,_->
+                    changeFile({
+                        require(hasAllFilesAccess() && other.canonicalFile==other)
+                        val sources=items.filter{f->generateSequence(f.parentFile){it.parentFile}.none{it in items}}
+                        val total=sources.sumOf{f->
+                            require(f.canonicalFile==f && containingVolume(f,roots)!=null)
+                            treeSummary(f,::checkpoint).second
+                        }
+                        require(total<=other.usableSpace){"Insufficient space on destination"}
+                        sources.forEach{AtomicFiles.copy(it,other.resolve(it.name),move,::checkpoint)}
+                    }){pane.marked.removeAll(items.toSet());refresh()}
+                }.show()
+        }
+        if(pane.marked.isNotEmpty()){
+            chip("Copy ${pane.marked.size} →"){transfer(pane.marked.toList(),false)}
+            chip("Move ${pane.marked.size} →"){transfer(pane.marked.toList(),true)}
+            chip("Actions"){
+                if(pane.marked.all{it.parentFile==folder})batch(pane.marked.toList(),folder)
+                else toast("Use Copy or Move for items in several folders")
+            }
+        }
         val expanded = pane.expanded.toSet()
+        val generation=listingGeneration
         readForScreen({
             val rows = mutableListOf<TreeLine>()
             fun visit(dir: File,depth:Int) {
                 val files = mutableListOf<DiskRow>()
-                diskPages(dir,pane.hidden,"") { files.addAll(it) }
+                diskPages(dir,pane.hidden,"") { if(generation!=listingGeneration)throw java.io.InterruptedIOException();files.addAll(it) }
                 for (row in files.sortedWith(compareByDescending<DiskRow> { it.directory }.thenBy { it.file.name.lowercase() })) {
                     rows.add(TreeLine(row,depth))
                     if (row.directory && row.file in expanded) visit(row.file,depth+1)
@@ -76,11 +131,15 @@ private fun MainActivity.showPanes(panes: List<PaneState>, active: Int) {
             visit(folder,0)
             rows
         }) { rows ->
+            chip("Select current folder"){pane.selecting=true;pane.marked.addAll(rows.filter{it.depth==0}.map{it.row.file});refresh()}
             lazyFiles(column,rows) { (row,depth) ->
                 val file = row.file
-                text = "  ".repeat(depth) + (if (!row.directory) "" else if (file in expanded) "▾ " else "▸ ") + file.name
+                text = (if(file in pane.marked)"✓ " else "")+"  ".repeat(depth) + (if (!row.directory) "" else if (file in expanded) "▾ " else "▸ ") + file.name
                 setOnClickListener {
-                    if (row.directory) {
+                    if(pane.selecting && !row.directory){
+                        if(!pane.marked.add(file))pane.marked.remove(file)
+                        refresh()
+                    }else if (row.directory) {
                         if (!pane.expanded.add(file)) pane.expanded.remove(file)
                         refresh()
                     } else {
@@ -93,16 +152,12 @@ private fun MainActivity.showPanes(panes: List<PaneState>, active: Int) {
                 }
                 setOnLongClickListener {
                     AlertDialog.Builder(this@showPanes).setTitle(file.name)
-                        .setItems(arrayOf("Open","Copy to ${other.path}","Move to ${other.path}")) { _,which ->
-                            if (which == 0) {
-                                if (row.directory) open(file) else performClick()
-                            } else {
-                                AlertDialog.Builder(this@showPanes).setTitle(if(which==1)"Copy?" else "Move?")
-                                    .setMessage("${file.path} → ${other.path}")
-                                    .setNegativeButton("Cancel",null)
-                                    .setPositiveButton("Continue") { _,_ ->
-                                        changeFile({ AtomicFiles.copy(file,other.resolve(file.name),which==2,::checkpoint) }) { refresh() }
-                                    }.show()
+                        .setItems(arrayOf("Open","Copy to ${other.path}","Move to ${other.path}","Toggle selection","Disk map")) { _,which ->
+                            when(which){
+                                0->if(row.directory)open(file)else previewNativeFile(file)
+                                1,2->transfer(listOf(file),which==2)
+                                3->{pane.selecting=true;if(!pane.marked.add(file))pane.marked.remove(file);refresh()}
+                                4->spaceScreen(if(row.directory)file else folder)
                             }
                         }.show()
                     true

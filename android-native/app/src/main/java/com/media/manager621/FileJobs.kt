@@ -8,6 +8,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import androidx.core.content.ContextCompat
 
 private val jobs = ConcurrentHashMap<Int, () -> Unit>()
+private val status=ConcurrentHashMap<Int,String>()
 private val sequence = AtomicInteger()
 private val progress = ThreadLocal<() -> Unit>()
 internal fun checkpoint() {
@@ -17,9 +18,10 @@ internal fun checkpoint() {
 internal fun MainActivity.fileJob(work: () -> Unit) {
     val id = sequence.incrementAndGet()
     jobs[id] = work
+    status[id]="Queued"
     try {
         ContextCompat.startForegroundService(this,Intent(this,FileJobs::class.java).putExtra("job",id))
-    } catch (e: Exception) { jobs.remove(id); error("Cannot start transfer: ${e.message}") }
+    } catch (e: Exception) { jobs.remove(id);status.remove(id); error("Cannot start transfer: ${e.message}") }
 }
 
 class FileJobs : Service() {
@@ -40,6 +42,7 @@ class FileJobs : Service() {
         val manager = getSystemService(NotificationManager::class.java)!!
         manager.createNotificationChannel(NotificationChannel("files","File operations",NotificationManager.IMPORTANCE_LOW))
         fun notifyJob(job: Int, steps: Long) {
+            status[job]="$steps blocks"
             val cancel = PendingIntent.getService(this,job,Intent(this,FileJobs::class.java)
                 .setAction("cancel").putExtra("job",job),PendingIntent.FLAG_IMMUTABLE)
             startForeground(621,Notification.Builder(this,"files").setContentTitle("Media Manager · File operation")
@@ -60,6 +63,7 @@ class FileJobs : Service() {
             } catch (failure: Exception) {
                 mainExecutorCompat { android.widget.Toast.makeText(this,failure.message ?: "Operation failed",android.widget.Toast.LENGTH_LONG).show() }
             } finally {
+                status.remove(id)
                 cancelled.remove(id)
                 progress.remove()
                 mainExecutorCompat { if (--count == 0) stopSelf(latest) }
@@ -91,4 +95,24 @@ internal fun MainActivity.changeFile(change: () -> Unit, refresh: () -> Unit) {
                 result.fold({ refresh() }) { error(it.message ?: "File operation failed") }
         }
     }
+}
+
+internal fun MainActivity.queueView(){
+    val generation=listingGeneration
+    val label=android.widget.Button(this)
+    content.addView(label)
+    label.setOnClickListener{
+        val ids=status.keys.toList().sorted()
+        if(ids.isNotEmpty())AlertDialog.Builder(this).setTitle("Cancel a job")
+            .setItems(ids.map{"#$it · ${status[it]}"}.toTypedArray()){_,i->
+                if(status.containsKey(ids[i]))startService(Intent(this,FileJobs::class.java).setAction("cancel").putExtra("job",ids[i]))
+            }.show()
+    }
+    label.post(object:Runnable{
+        override fun run(){
+            if(isDestroyed || listingGeneration!=generation || !label.isAttachedToWindow)return
+            label.text=if(status.isEmpty())"No pending jobs" else "Jobs · "+status.entries.sortedBy{it.key}.joinToString{"#${it.key} ${it.value}"}
+            label.postDelayed(this,500)
+        }
+    })
 }
