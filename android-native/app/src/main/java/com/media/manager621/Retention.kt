@@ -33,9 +33,11 @@ internal fun MainActivity.trashScreen(folder:File) {
     note("Only tracked local items on mounted drives are listed. Review expired items before permanent removal. Provider trash stays in its original folder.")
     val prefs=getSharedPreferences("discarded",0)
     val roots=storageLocations().mapNotNull{it.directory}
+    val volume=containingVolume(folder,roots) ?: return
+    note("Current volume · ${volume.path}")
     readForScreen({ prefs.all.mapNotNull { (path,stamp)->
         val f=File(path)
-        if(f.name.startsWith(".mm-trash-$stamp-") && f.canonicalFile==f && containingVolume(f,roots)!=null && f.exists()) f to (stamp as Long) else null
+        if(f.name.startsWith(".mm-trash-$stamp-") && f.canonicalFile==f && containingVolume(f,roots)==volume && f.exists()) f to (stamp as Long) else null
     } }) { items ->
         fun purge(list:List<File>){
             if(list.isEmpty()){toast("No items");return}

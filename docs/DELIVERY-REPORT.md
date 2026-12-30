@@ -179,3 +179,7 @@ The table lists every item with at least one Yes and all associated conditions. 
 ### B2 Restrict root to fullDebug and require consent · pending hardware checks
 
 - [ ] With disposable rooted hardware test denied, missing and slow su, typed confirmation, session exit and rejection of links. Confirm public APK has no root implementation.
+
+### B1 Stateful pane navigation and per-volume tools · pending hardware checks
+
+- [ ] Test phone and tablet layouts, two active archives, low-space refusal, keyboard shortcuts, job cancellation, trash restore and independent cache eviction on SD.

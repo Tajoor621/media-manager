@@ -66,3 +66,7 @@ Direct storage readers cover ZIP, 7z, TAR, gzip, bzip2, XZ, Zstandard and RAR de
 ## B2 Restrict root to fullDebug and require consent
 
 Public releases exclude the root implementation. Full debug uses explicit consent, a one-minute availability cache and bounded listing commands. Typed confirmation extends the allowlist to apex and system_ext. System writes can break boot and updates. Unrestricted root writes and remounts are excluded.
+
+## B1 Stateful pane navigation and per-volume tools
+
+Direct browsing supports side-by-side phones, independent selection and history, scoped disk maps, a grouped favorites drawer, and per-volume cache and trash. Typed paths must resolve inside an approved volume. The queue displays in-process jobs only.

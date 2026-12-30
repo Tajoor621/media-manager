@@ -45,7 +45,10 @@ internal fun MainActivity.locationsTree(){
         box.addView(Button(this).apply{isAllCaps=false;text=title;setOnClickListener{run()}})
     }
     fun local(box:LinearLayout,dir:File,start:Int){
-        if(start==0)action(box,"Open · ${dir.path}"){browseInternal(dir)}
+        if(start==0){
+            action(box,"Open · ${dir.path}"){browseInternal(dir)}
+            action(box,"Disk map"){spaceScreen(dir)}
+        }
         val loading=TextView(this).apply{text="Loading…"}
         box.addView(loading)
         val job=listingExecutor.submit {

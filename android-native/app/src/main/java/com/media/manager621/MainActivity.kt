@@ -29,9 +29,10 @@ import java.util.concurrent.Executor
  * Protected Android folders are deliberately not bypassed.
  */
 class MainActivity : FragmentActivity() {
-    internal var shortcuts=emptyMap<Char,()->Unit>()
+    internal var shortcuts=emptyMap<String,()->Unit>()
     override fun onKeyDown(keyCode:Int,event:android.view.KeyEvent):Boolean {
-        if(unlocked && event.isAltPressed && event.repeatCount==0)shortcuts[event.displayLabel.lowercaseChar()]?.let {it();return true}
+        val modifier=when {event.isCtrlPressed->"ctrl+";event.isAltPressed->"alt+";else->""}
+        if(unlocked && modifier.isNotEmpty() && event.repeatCount==0)shortcuts[modifier+event.displayLabel.lowercaseChar()]?.let {it();return true}
         return super.onKeyDown(keyCode,event)
     }
     internal var closeTerminal: (() -> Unit)? = null

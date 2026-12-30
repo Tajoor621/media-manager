@@ -18,7 +18,9 @@ internal fun MainActivity.thumbnail(label:TextView,row:DiskRow) {
     thumbs.execute {
         if(generation!=listingGeneration)return@execute
         runCatching {
-            val dir=cacheDir.resolve("thumbs").apply{mkdirs()}
+            val roots=storageLocations().mapNotNull{it.directory}
+            val volume=containingVolume(file,roots) ?: return@execute
+            val dir=cacheDir.resolve("thumbs/"+java.util.UUID.nameUUIDFromBytes(volume.path.toByteArray())).apply{mkdirs()}
             val path=dir.resolve(java.util.UUID.nameUUIDFromBytes("$file:${file.lastModified()}:${row.size}".toByteArray()).toString())
             val image=BitmapFactory.decodeFile(path.path) ?: run {
                 val bitmap=when(ext){
@@ -33,13 +35,7 @@ internal fun MainActivity.thumbnail(label:TextView,row:DiskRow) {
                 } ?: return@execute
                 synchronized(thumbs){
                     path.outputStream().use {bitmap.compress(Bitmap.CompressFormat.PNG,100,it)}
-                    val files=dir.listFiles().orEmpty()
-                    var bytes=files.sumOf {it.length()}
-                    if(bytes>32L*1024*1024)for(old in files.sortedBy {it.lastModified()}){
-                        val size=old.length()
-                        if(old.delete())bytes-=size
-                        if(bytes<=28L*1024*1024)break
-                    }
+                    trimCache(dir,32L*1024*1024,28L*1024*1024)
                 }
                 bitmap
             }
@@ -50,5 +46,15 @@ internal fun MainActivity.thumbnail(label:TextView,row:DiskRow) {
                 }
             }
         }
+    }
+}
+
+internal fun trimCache(dir:File,limit:Long,target:Long){
+    val files=dir.listFiles().orEmpty().filter{it.isFile}
+    var bytes=files.sumOf{it.length()}
+    if(bytes>limit)for(file in files.sortedBy{it.lastModified()}){
+        val size=file.length()
+        if(file.delete())bytes-=size
+        if(bytes<=target)break
     }
 }
