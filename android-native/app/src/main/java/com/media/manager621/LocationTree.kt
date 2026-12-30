@@ -24,23 +24,6 @@ internal fun MainActivity.locationsTree(){
     note("For SD and USB drives, finish all jobs, use Eject in Android Settings and wait for the safe-to-remove message. Use raw reads only for unmounted drives.")
     button("Add folder or cloud provider"){folderPicker.launch(null)}
     val generation=listingGeneration
-    fun branch(parent:LinearLayout,title:String,build:(LinearLayout)->Unit){
-        val label=Button(this).apply{isAllCaps=false;text="▸ $title"}
-        parent.addView(label)
-        var child:LinearLayout?=null
-        label.setOnClickListener {
-            val old=child
-            if(old!=null){
-                parent.removeView(old);child=null;label.text="▸ $title"
-            }else{
-                val next=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(12,0,0,0)}
-                child=next
-                parent.addView(next,parent.indexOfChild(label)+1)
-                label.text="▾ $title"
-                build(next)
-            }
-        }
-    }
     fun action(box:LinearLayout,title:String,run:()->Unit){
         box.addView(Button(this).apply{isAllCaps=false;text=title;setOnClickListener{run()}})
     }
@@ -59,15 +42,15 @@ internal fun MainActivity.locationsTree(){
                 result.onSuccess { entries ->
                     if(entries.isEmpty())box.addView(TextView(this).apply{text="Empty folder"})
                     entries.take(64).forEach {file->
-                        if(file.isDirectory)branch(box,file.name){local(it,file,0)}
-                        else if(file.extension.lowercase() in archiveTypes)branch(box,file.name){archive->
+                        if(file.isDirectory)treeBranch(box,file.name){local(it,file,0)}
+                        else if(file.extension.lowercase() in archiveTypes)treeBranch(box,file.name){archive->
                             action(archive,"Open archive"){previewNativeFile(file)}
                             readForScreen({archiveFiles(file){items->items.map{it.name}}}){names->
                                 lazyFiles(archive,names){name->text=name;setOnClickListener{previewNativeFile(file)}}
                             }
                         }else action(box,file.name){previewNativeFile(file)}
                     }
-                    if(entries.size>64)branch(box,"More…"){local(it,dir,start+64)}
+                    if(entries.size>64)treeBranch(box,"More…"){local(it,dir,start+64)}
                 }.onFailure {action(box,"Unavailable · refresh"){showVolumes()}}
             }
         }
@@ -77,10 +60,11 @@ internal fun MainActivity.locationsTree(){
         })
     }
     val tree=content
+    if(BuildConfig.ALLOW_ALL_FILES && !hasAllFilesAccess())button("Review optional all-files access"){requestAllFilesAccess()}
     storageLocations().forEach {volume->
         val dir=volume.directory
         val key=volumeKey(volume.primary,volume.uuid,dir?.path ?: volume.mountId)
-        branch(tree,"${volume.label} · $key"){box->
+        treeBranch(tree,"${volume.label} · $key"){box->
             if(dir!=null && hasAllFilesAccess()){
                 readForScreen({dir.usableSpace}){bytes->box.addView(TextView(this).apply{text="${formatSize(bytes)} free"})}
                 local(box,dir,0)
@@ -92,24 +76,38 @@ internal fun MainActivity.locationsTree(){
             }
         }
     }
-    branch(tree,"Approved folders and cloud grants"){box->
+    treeBranch(tree,"Approved folders and cloud grants"){box->
         contentResolver.persistedUriPermissions.filter{it.isReadPermission && DocumentsContract.isTreeUri(it.uri)}.forEach {g->
             val uri=g.uri
-            action(box,"${uri.authority} · ${DocumentsContract.getTreeDocumentId(uri)}"){
-                readForScreen({
-                    val grants=contentResolver.persistedUriPermissions.filter{it.isReadPermission}.map{it.uri.toString()}.toSet()
-                    if(activeGrant(uri.toString(),grants))DocumentFile.fromTreeUri(this,uri)?.takeIf{it.canRead()} else null
-                }){folder->if(folder==null)error("Access expired. Choose the folder again.") else {currentFolder=folder;render()}}
-            }
+            val id=DocumentsContract.getTreeDocumentId(uri)
+            treeBranch(box,"${uri.authority} · $id"){grantPage(it,uri,id)}
         }
         action(box,"Choose another folder"){folderPicker.launch(null)}
     }
-    branch(tree,"USB devices"){box->content=box;try{usbDevices()}finally{content=tree}}
-    if(BuildConfig.FLAVOR in listOf("full","play"))branch(tree,"Network and cloud"){box->
+    treeBranch(tree,"USB devices"){box->content=box;try{usbDevices()}finally{content=tree}}
+    if(BuildConfig.FLAVOR in listOf("full","play"))treeBranch(tree,"Network and cloud"){box->
         content=box
         try{(Class.forName("com.media.manager621.RemoteScreen").getDeclaredConstructor().newInstance() as OnlineStorage).locations(this)}
         finally{content=tree}
     }
-    if(BuildConfig.FLAVOR=="full" && BuildConfig.DEBUG)branch(tree,"Root · restricted"){box->action(box,"Review consent"){showSecuritySettings()}}
+    if(BuildConfig.FLAVOR=="full" && BuildConfig.DEBUG)treeBranch(tree,"Root · restricted"){box->action(box,"Review consent"){showSecuritySettings()}}
     button("Refresh drives and grants"){showVolumes()}
 }
+
+internal fun MainActivity.treeBranch(parent:LinearLayout,title:String,build:(LinearLayout)->Unit){
+        val label=Button(this).apply{isAllCaps=false;text="▸ $title"}
+        parent.addView(label)
+        var child:LinearLayout?=null
+        label.setOnClickListener {
+            val old=child
+            if(old!=null){
+                parent.removeView(old);child=null;label.text="▸ $title"
+            }else{
+                val next=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(12,0,0,0)}
+                child=next
+                parent.addView(next,parent.indexOfChild(label)+1)
+                label.text="▾ $title"
+                build(next)
+            }
+        }
+    }

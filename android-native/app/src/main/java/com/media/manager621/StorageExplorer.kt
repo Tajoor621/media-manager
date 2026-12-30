@@ -102,7 +102,7 @@ internal fun MainActivity.browseInternal(directory: java.io.File) {
         }
         layout("Shared storage", compact = true)
         storageRefresh = { browseInternal(folder) }
-        storageRows(root)
+        button("Locations · Drives, folders and providers"){showVolumes()}
         note(folder.path)
         if (folder != root) button("↑ Parent folder") { browseInternal(folder.parentFile ?: root) }
         button("Media library & storage access") { showMediaHome() }
