@@ -58,3 +58,7 @@ Locations expands direct folders in cancellable 64-item pages. Picker grants, US
 ## B15 Read-only USB host and mounted drive handling
 
 Use mounted volumes first. For unmounted drives, explicit USB approval allows read-only bulk transfers, FAT32/exFAT browsing and staged sharing. Finish transfers and eject in Android Settings. No raw write commands exist.
+
+## B9 Stream archive operations with per-operation passwords
+
+Direct storage readers cover ZIP, 7z, TAR, gzip, bzip2, XZ, Zstandard and RAR decompression. The owner cleared the UnRAR terms for reading only. Use Unlock for encrypted headers. Extraction stages in a sibling directory with length and available checksum checks. Raising safety limits can exhaust storage.
