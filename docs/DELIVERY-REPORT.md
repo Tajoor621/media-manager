@@ -167,3 +167,7 @@ The table lists every item with at least one Yes and all associated conditions. 
 ### B34 Expandable Locations and scoped drive access · pending hardware checks
 
 - [ ] Test duplicate volume labels, revoked grants after reinstall, empty folders, hidden toggles and 50,000 entries.
+
+### B15 Read-only USB host and mounted drive handling · pending hardware checks
+
+- [ ] Test SD hot removal, USB permission denial, FAT32 and exFAT fixtures and disconnect halfway through copying.

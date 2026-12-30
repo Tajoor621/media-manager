@@ -21,6 +21,7 @@ internal fun MainActivity.locationsTree(){
     storageRefresh={showVolumes()}
     button("Back"){showMediaHome()}
     note("Android 11+ may block a drive root, Download, Android/data and Android/obb in the picker. Select a permitted subfolder. App sandboxes and other profiles remain private.")
+    note("For SD and USB drives, finish all jobs, use Eject in Android Settings and wait for the safe-to-remove message. Use raw reads only for unmounted drives.")
     button("Add folder or cloud provider"){folderPicker.launch(null)}
     val generation=listingGeneration
     fun branch(parent:LinearLayout,title:String,build:(LinearLayout)->Unit){

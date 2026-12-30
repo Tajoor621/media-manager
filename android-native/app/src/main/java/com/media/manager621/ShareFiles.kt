@@ -6,7 +6,7 @@ import androidx.core.content.FileProvider
 import com.media.manager621.core.files.AtomicFiles
 import java.io.File
 
-internal fun MainActivity.sendFiles(files:List<File>, install:Boolean=false) {
+internal fun MainActivity.sendFiles(files:List<File>, install:Boolean=false, cleanup:File?=null) {
     val streams=ArrayList<Uri>()
     val pending=cacheDir.resolve("shared")
     changeFile({
@@ -22,7 +22,7 @@ internal fun MainActivity.sendFiles(files:List<File>, install:Boolean=false) {
                 AtomicFiles.copy(file,copy,false,::checkpoint)
                 streams.add(FileProvider.getUriForFile(this,"$packageName.fileprovider",copy))
             }
-        } catch(e:Exception){dir.deleteRecursively();throw e}
+        } catch(e:Exception){dir.deleteRecursively();throw e} finally {cleanup?.deleteRecursively()}
     }) {
         val intent=when {
             install -> Intent(Intent.ACTION_VIEW).setDataAndType(streams.single(),"application/vnd.android.package-archive")

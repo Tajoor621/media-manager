@@ -177,6 +177,11 @@ class MainActivity : FragmentActivity() {
             addDataScheme("file")
         }
         ContextCompat.registerReceiver(this, storageReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        ContextCompat.registerReceiver(this,storageReceiver,android.content.IntentFilter().apply {
+            addAction(android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED)
+            addAction(android.hardware.usb.UsbManager.ACTION_USB_DEVICE_DETACHED)
+            addAction("$packageName.USB_PERMISSION")
+        },ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 
     override fun onStop() {

@@ -31,3 +31,5 @@ Cloud choices are a registered public OAuth client per provider or user-authoriz
 ## Storage review decisions
 
 The owner cleared RAR decompression only, subject to license compatibility. Pursue the Play exception application separately. Until approval Play stays scoped. Public full releases exclude root pending review. USB mass storage stays read-only at the raw block layer.
+
+USB filesystems. Raw writes are disabled by owner instruction. NTFS-3G (https://github.com/tuxera/ntfs-3g/blob/master/COPYING) and the Linux ext4 driver (https://github.com/torvalds/linux/tree/master/fs/ext4) use GPLv2 terms and are excluded. Use mounted provider access for these formats. The in-tree reader targets bulk-only LUN 0, 512-byte sectors and FAT32/exFAT. It does not force a kernel driver to detach.
