@@ -80,6 +80,12 @@ class MainActivity : FragmentActivity() {
         if (it.resultCode == RESULT_OK) { pin.resetAttempts(); unlock() }
     }
 
+    internal var archiveDestination:((DocumentFile)->Unit)?=null
+    internal val archivePicker=registerForActivityResult(ActivityResultContracts.OpenDocumentTree()){uri->
+        val deliver=archiveDestination
+        archiveDestination=null
+        if(unlocked && uri!=null && deliver!=null)DocumentFile.fromTreeUri(this,uri)?.let(deliver)
+    }
     internal val folderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
             try {

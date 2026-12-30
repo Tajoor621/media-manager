@@ -72,3 +72,5 @@ Public releases exclude the root implementation. Full debug uses explicit consen
 Direct browsing supports side-by-side phones, independent selection and history, scoped disk maps, a grouped favorites drawer, and per-volume cache and trash. Typed paths must resolve inside an approved volume. The queue displays in-process jobs only.
 
 Locations now queries granted document trees in 64-row pages, cancels pending queries on collapse and checks persisted read access again before expanding. Providers can limit the metadata and free space they expose.
+
+Approved archive documents are staged in private cache for random access. Exiting the archive removes its input copy. A later import clears copies older than a day. Provider extraction stages a fresh folder and refuses existing names. Split sets require direct storage.

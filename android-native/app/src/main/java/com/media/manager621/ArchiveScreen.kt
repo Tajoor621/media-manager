@@ -3,12 +3,17 @@ package com.media.manager621
 import java.io.File
 
 internal fun MainActivity.archiveScreen(source:File, prefix:String="", selected:MutableSet<String> = mutableSetOf(), limits:Limits=Limits(), cached:List<String>?=null, password:CharArray?=null) {
-    if (!unlocked || !hasAllFilesAccess()) return
+    if (!unlocked) return
+    val scoped=isScopedArchive(source)
+    if (!scoped && !hasAllFilesAccess()) return
     layout(source.name+" / "+prefix,compact=true)
     button("Share"){sendFiles(listOf(source))}
     if(source.extension.equals("apk",true))button("Open in system package installer"){sendFiles(listOf(source),true)}
     button("Back") {
-        if(prefix.isEmpty())previewBack?.invoke()
+        if(prefix.isEmpty()){
+            if(scoped)listingExecutor.execute{source.parentFile?.deleteRecursively()}
+            previewBack?.invoke() ?: showVolumes()
+        }
         else archiveScreen(source,prefix.trimEnd('/').substringBeforeLast('/',"").let { if(it.isEmpty())"" else "$it/" },selected,limits,cached)
     }
     button("Unlock encrypted listing"){passwordOnce {archiveScreen(source,prefix,selected,limits,null,it)}}
@@ -27,7 +32,16 @@ internal fun MainActivity.archiveScreen(source:File, prefix:String="", selected:
     }) { names ->
         fun extract(keys:Set<String>) {
             val parent=source.parentFile ?: return
-            extractOptions(source,parent,keys,limits) { browseInternal(parent) }
+            if(scoped){
+                archiveDestination={dest->
+                    android.app.AlertDialog.Builder(this).setTitle("Extract to approved folder?")
+                        .setMessage("Existing output folders are never overwritten.")
+                        .setNegativeButton("Cancel",null)
+                        .setNeutralButton("Password"){_,_->passwordOnce{exportArchive(source,dest,keys,limits,it)}}
+                        .setPositiveButton("Extract"){_,_->exportArchive(source,dest,keys,limits,null)}.show()
+                }
+                archivePicker.launch(null)
+            }else extractOptions(source,parent,keys,limits) { browseInternal(parent) }
         }
         button("Extract all") {extract(emptySet())}
         button("Extract selected · ${selected.size}") { if(selected.isNotEmpty())extract(selected.toSet()) }

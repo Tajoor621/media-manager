@@ -31,4 +31,10 @@ class NavigationTest{
             assertFalse(old.exists());assertTrue(fresh.exists());assertTrue(other.exists())
         }finally{root.deleteRecursively()}
     }
+    @Test fun untrustedProviderNames(){
+        assertEquals("one.ZIP",archiveCacheName("one.ZIP"))
+        for(name in listOf("../bad.zip","/file.7z","a\\b.rar","unknown.bin")){
+            assertTrue(runCatching{archiveCacheName(name)}.isFailure)
+        }
+    }
 }

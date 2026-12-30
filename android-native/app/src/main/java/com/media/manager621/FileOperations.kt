@@ -297,6 +297,13 @@ internal fun MainActivity.openFile(file: DocumentFile) {
 
 
 internal fun MainActivity.openFile(uri: Uri, name: String, mime: String, length: Long) {
+        if(uri.scheme=="content" && name.substringAfterLast('.').lowercase() in archiveTypes){
+            layout("Archive · $name")
+            button("Back"){previewBack?.invoke() ?: showVolumes()}
+            note("Open a temporary private copy for browsing. Extraction asks for an approved folder and never replaces provider files. Split sets require direct access.")
+            button("Browse archive"){scopedArchive(uri,name,length)}
+            return
+        }
         layout("Preview • $name")
         if(uri.scheme=="file")button("Share"){sendFiles(listOf(java.io.File(requireNotNull(uri.path))))}
         else if(uri.scheme=="content")button("Share"){
