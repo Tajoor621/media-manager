@@ -66,10 +66,21 @@ internal fun MainActivity.authenticateBiometric(onSuccess: () -> Unit) {
 internal fun MainActivity.showSecuritySettings() {
         if (!unlocked) { unlock(); return }
         layout("Security & app lock")
-        if (BuildConfig.FLAVOR == "full") {
+        if (BuildConfig.FLAVOR == "full" && BuildConfig.DEBUG) {
             note("Root mode requires an already rooted device and approval in your root manager. Only system image directories can be listed.")
+            note("Modifying system partitions can prevent startup or break updates. System writes and remounts are unavailable.")
+            button("Additional read-only locations · apex and system_ext"){
+                textDialog("Type READ SYSTEM to allow additional system listings"){confirmation->
+                    if(confirmation=="READ SYSTEM"){
+                        extendedRoot=true
+                        rootSession=true
+                        (Class.forName("com.media.manager621.RootBrowserImpl").getDeclaredConstructor().newInstance() as RootBrowser).showRoot(this,"/apex")
+                    }else error("Confirmation did not match")
+                }
+            }
             button("Enable read-only root mode") {
                 AlertDialog.Builder(this).setTitle("Use an existing root grant?").setMessage("Read-only session. No installation, changes or private app data.").setNegativeButton("Cancel",null).setPositiveButton("Enable") { _,_ ->
+                    extendedRoot=false
                     rootSession = true
                     (Class.forName("com.media.manager621.RootBrowserImpl").getDeclaredConstructor().newInstance() as RootBrowser).showRoot(this,"/system")
                 }.show()

@@ -19,3 +19,7 @@ Use mounted volumes first. For unmounted drives, explicit USB approval allows re
 ## B9 Stream archive operations with per-operation passwords
 
 Direct storage readers cover ZIP, 7z, TAR, gzip, bzip2, XZ, Zstandard and RAR decompression. The owner cleared the UnRAR terms for reading only. Use Unlock for encrypted headers. Extraction stages in a sibling directory with length and available checksum checks. Raising safety limits can exhaust storage.
+
+## B2 Restrict root to fullDebug and require consent
+
+Public releases exclude the root implementation. Full debug uses explicit consent, a one-minute availability cache and bounded listing commands. Typed confirmation extends the allowlist to apex and system_ext. System writes can break boot and updates. Unrestricted root writes and remounts are excluded.

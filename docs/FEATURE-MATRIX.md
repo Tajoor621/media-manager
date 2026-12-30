@@ -24,7 +24,7 @@ A platform column describes the current implementation. A dash means outside tha
 | A18 Hygiene | Yes | Yes | — | API 36, advisory-only OSV report and Dependabot | Android workflow | Implemented - device verification pending |
 | A19 Documentation | Updated | Updated | Updated | Scope limited to known data paths. Release form needs review | Manual review | Implemented - device verification pending |
 | B1 Panes | Yes | Partial | — | Direct folders require storage access. Rotate or use a tablet for side-by-side trees. Web tree incomplete | PaneStateTest | Implemented - device verification pending |
-| B2 Root | Partial | — | — | Full, existing user-approved su, allowlisted system directories only, read-only | SystemImageTest | Implemented - device verification pending |
+| B2 Root | Partial | — | — | Full debug only, explicit consent and timed read-only allowlist. No unrestricted operations or remount. | SystemImageTest | Implemented - device verification pending |
 | B3 FTP and FTPS | Partial | Via companion | Via rclone | Full/play server profiles and explicit FTPS listing. No native transfer UI for remote entries | OnlineStorageTest covers input only | Implemented - device verification pending |
 | B4 SMB | Partial | Via companion | Via rclone | Full/play signed SMB with explicit share, no host share enumeration | OnlineStorageTest covers input only | Implemented - device verification pending |
 | B5 SFTP | Partial | Via companion | Via rclone | Full/play password or unencrypted key and first-use fingerprint approval. Live connection tests outstanding | OnlineStorageTest | Implemented - device verification pending |

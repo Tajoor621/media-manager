@@ -175,3 +175,7 @@ The table lists every item with at least one Yes and all associated conditions. 
 ### B9 Stream archive operations with per-operation passwords · pending hardware checks
 
 - [ ] Check RAR4/5 multipart sets, encrypted 7z and AES ZIP, CRC failures, disk exhaustion and cancellation while extracting to SD.
+
+### B2 Restrict root to fullDebug and require consent · pending hardware checks
+
+- [ ] With disposable rooted hardware test denied, missing and slow su, typed confirmation, session exit and rejection of links. Confirm public APK has no root implementation.
